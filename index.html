@@ -23,7 +23,7 @@
   body.edit .chip .del { display:inline; }
   body.edit .chip { border-style:dashed; }
 
-  .dial { position:relative; width:min(88%,calc(100vh - 300px)); min-width:90px; aspect-ratio:1; margin:0 auto 14px; }
+  .dial { position:relative; width:min(88%,calc(100vh - 345px)); min-width:90px; aspect-ratio:1; margin:0 auto 14px; }
   svg { width:100%; height:100%; transform:rotate(-90deg); }
   .fillc { fill:rgba(255,255,255,.88); stroke:none; transition:fill .3s; }
   body.done .fillc { fill:#d93025; }
@@ -36,16 +36,34 @@
   body.over .bar { stroke:#8f0f08; }
   body.over .tm { color:#9c0d07; }
   body.urgent .dial { animation:pulse .9s ease-in-out infinite; }
+  /* 휴식 단계는 파란색 */
+  body.rest { --accent:#1a73e8; --track:#cfe0fb; }
+  body.rest .tm, body.rest.warn .tm { color:#0b3d91; }
+  body.rest .bar, body.rest.warn .bar { stroke:#1a73e8; }
+  body.rest .fillc { fill:rgba(240,246,255,.92); }
+  body.full.rest .time, body.full.rest .sub { color:#0b3d91; }
+  .pomorow { display:none !important; gap:4px; font-size:13px; }
+  body.pomo-on .pomorow { display:flex !important; }
+  .pomorow label input { width:auto !important; padding:0 !important; }
+  .ttp { flex-basis:100%; font-size:13px; color:#8a4a45; min-height:0; }
+  .ttp:empty { display:none; }
+  .ttp.bad { color:#d93025; }
+  .pomorow input { width:46px !important; flex:0 0 auto !important; padding:6px 4px !important; text-align:center; font-size:14px !important; }
   body.blink .dial { animation:blink .6s steps(2,jump-none) infinite; }
   body.flash .dial { animation:blink .35s steps(2,jump-none) 3; }
   @keyframes pulse { 50% { opacity:.55; } }
   @keyframes blink { 0% { opacity:1; } 100% { opacity:.25; } }
 
-  .time { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:clamp(28px,calc(min(100vw,100vh - 300px)*.2),200px); cursor:pointer; white-space:nowrap; }
+  .time { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:clamp(28px,calc(min(100vw,100vh - 345px)*.2),200px); cursor:pointer; white-space:nowrap; }
   .tm i { display:inline-block; font-style:normal; text-align:center; }
   .tm .d { width:.62em; }
   .tm .c { width:.32em; }
   .tm { font-weight:300; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .pimg { display:none; width:1.48em; height:1.48em; margin-top:.1em; border-radius:50%; object-fit:cover; border:.04em solid #fff; box-shadow:0 .03em .1em rgba(60,20,15,.35); pointer-events:none; -webkit-user-drag:none; }
+  body.pet:not(.dark) .pimg { display:block; }
+  body.pet:not(.dark) .tm { font-size:.8em; }
+    body.pet.over .pimg, body.pet.done .pimg { animation:bob .5s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform:translateY(-.06em); } }
   .sub { font-size:.22em; opacity:.75; margin-top:.15em; max-width:80%; overflow:hidden; text-overflow:ellipsis; }
   .sub:empty { display:none; }
   body.done .time { color:#fff; }
@@ -57,14 +75,16 @@
   button, input { font-family:inherit; }
   .custom input { flex:1; min-width:0; max-width:230px; padding:8px 10px; border-radius:10px; border:1.5px solid var(--track); font-size:15px; }
   .custom button { border:1.5px solid var(--track); background:#fff; border-radius:10px; padding:8px 11px; cursor:pointer; font-size:14px; white-space:nowrap; }
-  .custom2 { margin-top:8px; font-size:14px; color:#8a4a45; }
+  .custom2 { margin-top:8px; font-size:14px; color:#8a4a45; flex-wrap:wrap; }
+  .custom2 label { display:inline-flex; align-items:center; gap:3px; cursor:pointer; white-space:nowrap; }
+  .custom2 label input { width:auto; flex:0 0 auto; margin:0; accent-color:#d93025; }
   .custom2 input { flex:0 0 auto; width:120px; }
   .custom input.bad { border-color:#d93025; background:#fff0ef; }
   .tools { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:center; }
   .tools button { white-space:nowrap; background:none; border:0; color:#8a4a45; cursor:pointer; font-size:14px; }
   .ver { margin-top:8px; font-size:11px; color:#b38a86; letter-spacing:.02em; }
   body.done .ver { color:#fff; }
-  .hint { margin-top:6px; font-size:12px; color:#9a6a66; }
+  .hint { margin-top:6px; font-size:11.5px; line-height:1.35; color:#9a6a66; }
   body.done .hint { color:#fff; }
 
   .x { position:fixed; top:6px; right:8px; width:26px; height:26px; border:0; border-radius:50%; background:rgba(0,0,0,.08); color:var(--ink); font-size:15px; line-height:26px; cursor:pointer; opacity:0; transition:opacity .15s; z-index:5; display:none; }
@@ -121,7 +141,7 @@
 
   body:not(.desk) { overflow-y:auto; align-items:flex-start; }
   body:not(.desk) .app { height:auto; min-height:100%; padding:18px 14px 14px; }
-  body:not(.desk) .dial { min-width:min(240px,88%); width:min(88%,calc(100dvh - 300px)); }
+  body:not(.desk) .dial { min-width:min(240px,88%); width:min(88%,calc(100dvh - 345px)); }
   body:not(.desk) .btn { padding:18px; font-size:20px; }
   body:not(.desk) .chip { padding:9px 15px; font-size:15px; }
   body:not(.desk) .custom input { font-size:16px; }
@@ -144,6 +164,30 @@
     body.desk .sub { display:none; }
     body.desk .bar, body.desk .track { stroke-width:9; }
   }
+  /* 춘봉이 전신 모드: 누끼 춘봉이 가슴 위에 원형 타이머 */
+  .cat { display:none; }
+  body.pfull:not(.dark) .dial { container-type:inline-size; aspect-ratio:282/422 !important; width:min(88%,calc((100vh - 345px)*282/422)) !important; min-width:0 !important; height:auto; }
+  body.pfull:not(.dark):not(.desk) .dial { width:min(88%,calc((100dvh - 345px)*282/422)) !important; }
+  body.pfull:not(.dark) .cat { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; -webkit-user-drag:none; filter:drop-shadow(0 .5cqw 1.2cqw rgba(60,20,15,.4)); }
+  body.pfull:not(.dark) .dial > svg { position:absolute; width:40%; height:auto; aspect-ratio:1; left:30%; top:calc(62.1% - 20% * 282 / 422); z-index:1; overflow:visible; }
+  body.pfull:not(.dark) .track, body.pfull:not(.dark) .bar { stroke-width:11 !important; }
+  body.pfull:not(.dark) .fillc { fill:rgba(255,255,255,.93); }
+  body.pfull:not(.dark).done .fillc { fill:#d93025; }
+  body.pfull:not(.dark) .time { inset:auto; width:40%; height:auto; aspect-ratio:1; left:30%; top:calc(62.1% - 20% * 282 / 422); z-index:2; font-size:8cqw !important; color:#b3130b; }
+  body.pfull:not(.dark).done .time { color:#fff; }
+  body.pfull:not(.dark) .tm { font-size:1em; font-weight:700; }
+  body.pfull:not(.dark) .pimg { display:none !important; }
+  body.pfull:not(.dark) .sub { position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:.5em; font-size:.5em; max-width:none; width:max-content; opacity:1; color:#b3130b; font-weight:700; text-shadow:0 0 .2em #fff,0 0 .2em #fff,0 0 .3em #fff; }
+  body.pfull:not(.dark).over .sub { color:#7a0c06; }
+  body.desk.pfull:not(.dark) .sub { display:block; }
+  body.desk.pfull:not(.dark) .sub:empty { display:none; }
+  @media (max-width:360px), (max-height:430px) {
+    body.desk.pfull:not(.dark) .dial { width:min(100%,calc((100vh - 12px)*282/422)) !important; margin:0 auto; }
+  }
+  @media (max-width:120px), (max-height:120px) {
+    body.desk.pfull:not(.dark) .dial { width:min(100%,calc((100vh - 6px)*282/422)) !important; }
+  }
+  body.dark .pimg, body.dark .cat { display:none !important; }
 </style>
 </head>
 <body>
@@ -152,8 +196,9 @@
 <div class="app">
   <div class="presets" id="presets"></div>
   <div class="dial">
+    <img class="cat" src="chunbong_full.png" alt="" draggable="false">
     <svg viewBox="0 0 120 120"><circle class="fillc" cx="60" cy="60" r="52"/><circle class="track" cx="60" cy="60" r="54"/><circle class="bar" id="bar" cx="60" cy="60" r="54"/></svg>
-    <div class="time" id="time"><div class="tm" id="tm">10:00</div><div class="sub" id="sub"></div></div>
+    <div class="time" id="time"><div class="tm" id="tm">10:00</div><div class="sub" id="sub"></div><img class="pimg" src="chunbong.png" alt="춘봉이"></div>
   </div>
   <div class="row">
     <button class="btn main" id="go">시작</button>
@@ -165,11 +210,13 @@
     <button id="save">저장</button>
     <button id="edit">편집</button>
   </div>
-  <div class="custom custom2"><span>특정 시각까지</span><input id="tt" type="time"><button id="ttgo">시작</button></div>
+  <div class="custom custom2"><span>특정 시각까지</span><input id="tt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 1630"><label title="그 시각까지 집중·휴식을 자동으로 나눠서 반복"><input type="checkbox" id="pomo">포모도로</label><button id="ttgo">시작</button><span id="ttp" class="ttp"></span></div>
+  <div class="custom custom2 pomorow"><span>집중</span><input id="pf" type="number" min="1" max="120" value="25"><span>휴식</span><input id="pb" type="number" min="1" max="60" value="5"><span>긴 휴식</span><input id="pl" type="number" min="0" max="90" value="15"><span>분</span><label title="끄면 마지막이 집중으로 끝남"><input type="checkbox" id="pe" checked>마지막 휴식</label></div>
   <div class="hint" id="hint">원형 바를 돌려 분 조절 · 14:30까지 처럼 쓰면 그 시각까지 · 쉼표로 이어 쓰면 순차 타이머</div>
   <div class="tools">
     <button id="full">⛶ 전체화면</button>
     <button id="snd">🔔 알림음 켜짐</button>
+    <button id="pet">🐱 춘봉이 얼굴</button>
     <button id="pip" hidden>🗗 작은 창</button>
     <button id="sus">♾ 지속 모드 꺼짐</button>
     <button id="dark">⚫ 검정 화면</button>
@@ -184,7 +231,7 @@
   <div class="gb">
     <h3>시작·정지</h3>
     <ul>
-      <li>시계를 클릭하거나 <code>스페이스바</code>를 누르면 시작·일시정지</li>
+      <li>시계를 클릭하면 시작·일시정지 (스페이스바는 실수 방지를 위해 동작하지 않음)</li>
       <li><b>초기화</b>는 처음 설정한 시간으로 되돌림</li>
     </ul>
     <h3>시간 정하기</h3>
@@ -196,7 +243,8 @@
     </ul>
     <h3>특정 시각까지</h3>
     <ul>
-      <li>"특정 시각까지" 칸에서 시각을 고르고 <b>시작</b>을 누르면, 지금부터 그 시각까지 남은 시간으로 자동 설정되어 바로 시작 (예: 10:12에 11:00을 고르면 48분 타이머)</li>
+      <li>"특정 시각까지" 칸에 시각을 입력하고 <b>시작</b>(또는 Enter)을 누르면, 지금부터 그 시각까지 남은 시간으로 자동 설정되어 바로 시작 (예: 10:12에 11:00을 입력하면 48분 타이머). 시각은 1630, 16:30, 4시 30분, 오후 4시 반, 430처럼 간단히 써도 되고, 오전·오후를 안 쓰면 앞으로 가장 가까운 시각으로 읽음. 입력 아래에 읽은 결과가 표시됨</li>
+      <li><b>포모도로</b>에 체크하면 나오는 칸에서 집중·휴식·긴 휴식(4번째 휴식, 0이면 없음) 분을 원하는 비율로 정할 수 있고(기본 25·5·15), 시작하면 그 시각까지 남은 시간을 그 비율에 가장 가깝게 자동으로 나눠서 순서대로 진행. 휴식 단계는 타이머가 파란색. 마지막은 기본으로 휴식으로 끝나며("마지막 휴식" 체크를 끄면 집중으로 끝남) 정확히 그 시각에 맞춰 종료. 만들어진 순서는 입력칸에 표시되어 그대로 저장도 가능</li>
       <li>입력칸에 직접 써도 됨: <code>14:30까지</code>, <code>@14:30</code>, <code>오후 2시 30분까지</code> + <code>Enter</code></li>
       <li><b>저장</b>하면 프리셋 버튼이 되고, 누를 때마다 그 시점 기준으로 다시 계산됨. 이미 지난 시각은 설정되지 않음</li>
       <li>일시정지하거나 분을 조절하면 일반 타이머로 바뀜</li>
@@ -231,7 +279,7 @@
     <ul>
       <li>"♾ 지속 모드"를 켜 두면, 타이머가 끝나는 순간 알림음이 울리고 끊김 없이 스톱워치로 바뀌어 계속 올라감 (10분 타이머가 끝나면 10:00 → 10:01 → 10:02 …)</li>
       <li>시계 아래에 "초과 +0:35"처럼 넘긴 시간이 표시되고, 원형 바는 1분마다 한 바퀴 돌며 더 진한 빨강으로 바뀜</li>
-      <li>시계 클릭·<code>Space</code>로 일시정지·계속, <b>초기화</b>를 누르면 처음 설정한 타이머로 돌아감</li>
+      <li>시계 클릭으로 일시정지·계속, <b>초기화</b>를 누르면 처음 설정한 타이머로 돌아감</li>
       <li>순차 타이머는 모든 단계가 끝난 뒤 전체 시간 합계부터, 특정 시각까지 타이머는 계산된 시간부터 이어서 올라감</li>
       <li>켜 둔 상태는 다음에 열어도 유지됨</li>
     </ul>
@@ -248,6 +296,11 @@
       <li>한 번 탭: 시작·정지 / 두 번 탭(또는 <code>Esc</code>, <code>B</code>): 모드 종료</li>
       <li>이 모드에서는 화면이 꺼지지 않도록 요청함. 종료 시에는 화면 전체가 빨갛게 깜빡임</li>
     </ul>
+    <h3>춘봉이</h3>
+    <ul>
+      <li>"🐱 춘봉이" 버튼을 누를 때마다 얼굴 → 전신 → 꺼짐 순서로 바뀜. 얼굴은 시간 숫자 아래에, 전신은 누끼 딴 춘봉이 가슴 위에 작은 원형 타이머가 올라감. 타이머가 끝나 지속 모드의 스톱워치로 넘어가면 얼굴 모드 춘봉이가 통통 튐</li>
+      <li>검정 화면 모드에서는 춘봉이가 보이지 않음</li>
+    </ul>
     <h3>알림</h3>
     <ul>
       <li>남은 시간 1분 이하: 진한 빨간색 / 10초 이하: 원이 깜빡임</li>
@@ -255,7 +308,7 @@
     </ul>
     <h3>단축키</h3>
     <ul>
-      <li><code>Space</code> 시작·정지 · <code>숫자 + Enter</code> 시간 지정 시작 · <code>F10</code> 항상 위 · <code>F11</code> 전체화면 · <code>F1</code> 사용 가이드</li>
+      <li><code>숫자 + Enter</code> 시간 지정 시작 · <code>F10</code> 항상 위 · <code>F11</code> 전체화면 · <code>F1</code> 사용 가이드</li>
     </ul>
   </div>
 </div>
@@ -266,7 +319,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v15', APP_DATE = '11/25 00:46';
+  var APP_VERSION = 'v16', APP_DATE = '12/09 14:20';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -299,16 +352,33 @@
     }
     return steps;
   }
+  function parseClock(str){
+    str = String(str).trim().replace(/\s+/g, ' '); if(!str) return null;
+    var mer = null, m, h, mi = 0, ex = false;
+    if((m = str.match(/^(오전|오후|am|pm)\s*(.*)$/i))){ mer = /오후|pm/i.test(m[1]) ? 'p' : 'a'; str = m[2]; }
+    else if((m = str.match(/^(.*?)\s*(am|pm)$/i))){ mer = /pm/i.test(m[2]) ? 'p' : 'a'; str = m[1]; }
+    str = str.trim();
+    if((m = str.match(/^(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분?|(반))?$/))){ h = +m[1]; mi = m[2] ? +m[2] : m[3] ? 30 : 0; ex = m[1].length === 2 && m[1][0] === '0'; }
+    else if((m = str.match(/^(\d{1,2})\s*:\s*(\d{1,2})$/))){ h = +m[1]; mi = +m[2]; ex = m[1].length === 2 && m[1][0] === '0'; }
+    else if((m = str.match(/^(\d{3,4})$/))){ var d = m[1]; if(d.length === 3){ h = +d[0]; mi = +d.slice(1); } else { h = +d.slice(0,2); mi = +d.slice(2); ex = d[0] === '0'; } }
+    else if((m = str.match(/^(\d{1,2})$/))){ h = +m[1]; ex = m[1].length === 2 && m[1][0] === '0'; }
+    else return null;
+    if(h > 23 || mi > 59) return null;
+    if(mer === 'p'){ if(h < 12) h += 12; }
+    else if(mer === 'a'){ if(h === 12) h = 0; }
+    else if(h >= 1 && h <= 12 && !ex){
+      var now = new Date(), best = null;
+      [h % 12, h % 12 + 12].forEach(function(H){ var d = new Date(); d.setHours(H, mi, 0, 0); if(d > now && (best === null || d < best.d)) best = { H:H, d:d }; });
+      h = best ? best.H : (h % 12 + 12);
+    }
+    return { h:h, m:mi };
+  }
+  function fmtClock(tg){ var h12 = tg.h % 12 === 0 ? 12 : tg.h % 12; return (tg.h < 12 ? '오전 ' : '오후 ') + h12 + '시' + (tg.m ? ' ' + tg.m + '분' : ''); }
   function parseTarget(str){
     str = String(str).trim(); var m = str.match(/^[@~]\s*(.+)$/), body = null;
     if(m) body = m[1]; else { m = str.match(/^(.+?)\s*까지$/); if(m) body = m[1]; }
     if(body === null) return null;
-    var r = body.trim().match(/^(?:(오전|오후)\s*)?(\d{1,2})\s*(?::|시)\s*(\d{1,2})?\s*분?$/);
-    if(!r) return null;
-    var h = +r[2], mi = r[3] ? +r[3] : 0;
-    if(r[1] === '오후' && h < 12) h += 12; if(r[1] === '오전' && h === 12) h = 0;
-    if(h > 23 || mi > 59) return null;
-    return { h:h, m:mi };
+    return parseClock(body);
   }
   function targetInfo(tg){
     var d = new Date(); d.setHours(tg.h, tg.m, 0, 0);
@@ -334,8 +404,9 @@
   function saveRun(){
     var active = !!t || !!over || (left > 0 && left < total) || (seq && seq.i > 0);
     if(!active){ try { localStorage.removeItem('ct.run'); } catch(e){} return; }
-    store('ct.run', { run:!!t, endAt:endAt, total:total, left:left, seqI:seq?seq.i:0, text:curText, targetAt:targetAt, targetHM:targetHM, over:over?{ base:over.base, el:over.el, t0:over.t0 }:null });
+    store('ct.run', { run:!!t, endAt:endAt, total:total, left:left, seqI:seq?seq.i:0, text:curText, pomo:(seq&&seq.pomo&&seq.tg)?seq.tg:null, targetAt:targetAt, targetHM:targetHM, over:over?{ base:over.base, el:over.el, t0:over.t0 }:null });
   }
+  function isRest(n){ return /휴식|쉬는|쉼|break|rest/i.test(n || ''); }
   function draw(){
     saveRun();
     if(over){
@@ -343,13 +414,14 @@
       showTm(buf ? buf + '_' : fmt(sh));
       bar.style.strokeDashoffset = C * (1 - ((oe % 60) / 60));
       $('sub').textContent = '초과 +' + fmt(Math.floor(oe));
-      B0.remove('warn','urgent','done'); B0.add('over');
+      B0.remove('warn','urgent','done','rest'); B0.add('over');
       document.title = fmt(sh) + ' · 초과 · 수업 타이머';
       document.querySelectorAll('.chip').forEach(function(c){ c.classList.toggle('on', c.dataset.text === curText); });
       $('go').textContent = t ? '일시정지' : '계속';
       return;
     }
     document.body.classList.remove('over');
+    document.body.classList.toggle('rest', !!(seq && isRest(seq.steps[seq.i].name) && !document.body.classList.contains('done')));
     var shown = Math.max(0, Math.ceil(left));
     showTm(buf ? buf + '_' : fmt(shown));
     bar.style.strokeDashoffset = C * (1 - (total ? left/total : 0));
@@ -429,6 +501,7 @@
   function pause(){ stop(); targetAt = null; targetHM = null; draw(); }
   function toggle(){ if(t) pause(); else run(); }
   function resetAll(){
+    if(seq && seq.pomo && seq.tg && applyPomo(seq.tg, false)) return;
     if(targetHM && apply(curText, false)) return;
     over = null; stop(); clearAlert(); buf = ''; document.body.classList.remove('done','over'); targetAt = null; targetHM = null;
     if(seq){ seq.i = 0; total = left = seq.steps[0].sec; } else left = total;
@@ -469,7 +542,7 @@
     left = (endAt - Date.now())/1000;
     if(left <= 0){
       if(seq && seq.i < seq.steps.length-1){
-        seq.i++; total = left = seq.steps[seq.i].sec; endAt = Date.now() + left*1000;
+        seq.i++; total = left = seq.steps[seq.i].sec; endAt = seq.pomo ? endAt + left*1000 : Date.now() + left*1000;
         chime(); var B = document.body.classList; B.remove('flash'); void document.body.offsetWidth; B.add('flash');
         setTimeout(function(){ B.remove('flash'); }, 1100);
       } else { finishAll(); return; }
@@ -494,9 +567,92 @@
     e.stopPropagation();
   });
   try { var lt = load('ct.tt', ''); if(lt) $('tt').value = lt; } catch(e){}
-  function goTarget(){ var v = $('tt').value; if(!v){ $('tt').focus(); return; } store('ct.tt', v); if(!apply('@' + v, true)) { $('tt').focus(); } }
+  try { var lt = load('ct.tt', ''); if(lt) $('tt').value = lt; } catch(e){}
+  /* 포모도로: 남은 시간을 집중(약 25분)·휴식(집중의 1/5, 4번째 휴식은 3배)으로 자동 분할 */
+  function planPomo(R, F, B, L, E){
+    var Fs = F*60, r = B/F, minF = Math.min(600, Fs*.5);
+    function isLong(i){ return i%4 === 0 && L > 0; }
+    function wt(i){ return isLong(i) ? L/B : 1; }
+    function nbOf(n){ return E ? n : n-1; }
+    function wsum(nb){ var w = 0, i; for(i=1;i<=nb;i++) w += wt(i); return w; }
+    if(R < 2) return [{ name:'집중', sec:R }];
+    if(R < Math.max(300, Fs*.4)){
+      if(!E) return [{ name:'집중', sec:R }];
+      var fs = Math.max(1, Math.round(R*Fs/(Fs + B*60))); return [{ name:'집중', sec:fs }, { name:'휴식', sec:Math.max(1, R - fs) }];
+    }
+    var bestN = 1, best = null, n;
+    for(n=1; n<=60; n++){
+      var f = R/(n + wsum(nbOf(n))*r);
+      if(f < minF) break;
+      var d = Math.abs(f-Fs); if(best === null || d < best){ best = d; bestN = n; }
+    }
+    n = bestN;
+    var fl = R/(n + wsum(nbOf(n))*r), items = [], i;
+    for(i=1;i<=n;i++){
+      items.push({ name:'집중', sec:fl });
+      if(i <= nbOf(n)) items.push({ name:isLong(i) ? '긴 휴식' : '휴식', sec:fl*wt(i)*r });
+    }
+    var cum = 0, prev = 0;
+    return items.map(function(it, k){
+      cum += it.sec;
+      var bnd = (k === items.length-1) ? R : Math.round(cum/60)*60, sec = Math.max(1, bnd - prev);
+      prev = prev + sec; return { name:it.name, sec:sec };
+    });
+  }
+  function pomoCfg(){
+    function g(id, d, lo, hi){ var v = parseInt($(id).value, 10); if(isNaN(v)) v = d; return Math.min(hi, Math.max(lo, v)); }
+    var c = { f:g('pf',25,1,120), b:g('pb',5,1,60), l:g('pl',15,0,90), e:$('pe').checked };
+    $('pf').value = c.f; $('pb').value = c.b; $('pl').value = c.l;
+    store('ct.pomoCfg', c); return c;
+  }
+  function seqText(st){ return st.map(function(x){ return x.name + ' ' + (x.sec%60 ? fmt(x.sec) : x.sec/60); }).join(', '); }
+  function applyPomo(tg, start){
+    var ti = targetInfo(tg); if(!ti){ flashBad('이미 지난 시각입니다'); return false; }
+    var pc = pomoCfg(), st = planPomo(ti.sec, pc.f, pc.b, pc.l, pc.e);
+    if(st.length < 2) return apply('@' + pad2(tg.h) + ':' + pad2(tg.m), start);
+    over = null; stop(); clearAlert(); buf = ''; targetAt = null; targetHM = null;
+    document.body.classList.remove('done');
+    seq = { steps:st, i:0, pomo:true, tg:tg }; total = left = st[0].sec;
+    curText = seqText(st); store('ct.last', curText); $('inp').value = curText;
+    draw(); if(start) run(); return true;
+  }
+  var pomoOn = !!load('ct.pomo', false);
+  try { var pcs = load('ct.pomoCfg', null); if(pcs){ $('pf').value = pcs.f; $('pb').value = pcs.b; $('pl').value = pcs.l; $('pe').checked = pcs.e !== false; } } catch(e){}
+  $('pomo').checked = pomoOn; document.body.classList.toggle('pomo-on', pomoOn);
+  $('pomo').addEventListener('change', function(){ pomoOn = this.checked; store('ct.pomo', pomoOn); document.body.classList.toggle('pomo-on', pomoOn); });
+  ['pf','pb','pl','pe'].forEach(function(id){
+    $(id).addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); pomoCfg(); goTarget(); } e.stopPropagation(); });
+    $(id).addEventListener('change', pomoCfg);
+  });
+  function ttPreview(){
+    var v = $('tt').value.trim(), p = $('ttp');
+    if(!v){ p.textContent = ''; p.classList.remove('bad'); return null; }
+    var tg = parseClock(v);
+    if(tg){ p.textContent = '→ ' + fmtClock(tg); p.classList.remove('bad'); } else { p.textContent = '시각을 읽을 수 없어요 (예: 1630, 4시 30분)'; p.classList.add('bad'); }
+    return tg;
+  }
+  $('tt').addEventListener('input', ttPreview);
+  ttPreview();
+  function goTarget(){
+    var v = $('tt').value.trim(); if(!v){ $('tt').focus(); return; }
+    var tg = ttPreview(); if(!tg){ $('tt').classList.add('bad'); setTimeout(function(){ $('tt').classList.remove('bad'); }, 900); $('tt').select(); return; }
+    store('ct.tt', v);
+    var ok = pomoOn ? applyPomo(tg, true) : apply('@' + pad2(tg.h) + ':' + pad2(tg.m), true);
+    if(!ok) $('tt').focus();
+  }
   $('ttgo').onclick = goTarget;
   $('tt').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); goTarget(); } e.stopPropagation(); });
+  var petMode = 'face';
+  function setPet(v){
+    if(v === true) v = 'face'; if(v === false) v = 'off';
+    if(v !== 'full' && v !== 'off') v = 'face';
+    petMode = v;
+    document.body.classList.toggle('pet', v !== 'off');
+    document.body.classList.toggle('pfull', v === 'full');
+    store('ct.pet', v);
+    $('pet').textContent = v === 'face' ? '🐱 춘봉이 얼굴' : v === 'full' ? '🐱 춘봉이 전신' : '🐱 춘봉이 꺼짐';
+  }
+  $('pet').onclick = function(){ setPet(petMode === 'off' ? 'face' : petMode === 'face' ? 'full' : 'off'); };
   $('snd').onclick = function(){ setSound(!sound); };
   function setSustain(v){ sustain = v; store('ct.sustain', v); $('sus').textContent = sustain ? '♾ 지속 모드 켜짐' : '♾ 지속 모드 꺼짐'; }
   $('sus').onclick = function(){ setSustain(!sustain); };
@@ -512,13 +668,13 @@
   $('x').onclick = function(){ window.close(); };
   if(!ipc) $('time').onclick = function(){ if(!dark) toggle(); };
 
+  document.addEventListener('keydown', function(e){ if((e.code === 'Space' || e.key === ' ') && e.target.tagName !== 'INPUT'){ e.preventDefault(); e.stopPropagation(); } }, true);
   /* 숫자 키로 바로 입력 */
   function showBuf(){ clearTimeout(bufTO); if(buf) bufTO = setTimeout(function(){ buf = ''; draw(); }, 6000); draw(); }
   document.addEventListener('mousedown', function(){ if(alertTO.length || document.body.classList.contains('blink')) clearAlert(); }, true);
   document.addEventListener('keydown', function(e){
     if(alertTO.length || document.body.classList.contains('blink')) clearAlert();
     if(e.target.tagName === 'INPUT') return;
-    if(e.code === 'Space'){ e.preventDefault(); toggle(); return; }
     if(/^[0-9:]$/.test(e.key)){ buf += e.key; showBuf(); }
     else if(e.key === 'Backspace' && buf){ buf = buf.slice(0,-1); showBuf(); }
     else if(e.key === 'Escape' && buf){ buf = ''; showBuf(); }
@@ -735,7 +891,7 @@
 
   $('gver').textContent = APP_VERSION;
   $('ver').textContent = '버전 ' + APP_VERSION + ' · ' + APP_DATE + ' 업데이트';
-  setSound(sound); setSustain(sustain);
+  setSound(sound); setSustain(sustain); setPet(load('ct.pet','face'));
   renderPresets();
   if(!apply(curText, false)) apply('10', false);
   /* 뒤로 가기·새로고침 후에도 진행 중이던 타이머 이어서 복원 */
@@ -743,6 +899,7 @@
     var r = savedRun; if(!r || !r.text) return;
     var tg = parseTarget(r.text), st = tg ? null : parseSeq(r.text);
     seq = (st && !(st.length === 1 && !st[0].name)) ? { steps:st, i:Math.min(r.seqI||0, st.length-1) } : null;
+    if(seq && r.pomo){ seq.pomo = true; seq.tg = r.pomo; }
     curText = r.text; $('inp').value = curText; total = r.total; targetAt = r.targetAt || null; targetHM = r.targetHM || null;
     if(r.over){
       over = { base:r.over.base, el:r.over.el, t0:r.over.t0 };
