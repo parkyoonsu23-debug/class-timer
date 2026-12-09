@@ -217,6 +217,7 @@
     <button id="full">⛶ 전체화면</button>
     <button id="snd">🔔 알림음 켜짐</button>
     <button id="pet">🐱 춘봉이 얼굴</button>
+    <button id="ntf">🔔 알림창 표시 꺼짐</button>
     <button id="pip" hidden>🗗 작은 창</button>
     <button id="sus">♾ 지속 모드 꺼짐</button>
     <button id="dark">⚫ 검정 화면</button>
@@ -301,6 +302,12 @@
       <li>"🐱 춘봉이" 버튼을 누를 때마다 얼굴 → 전신 → 꺼짐 순서로 바뀜. 얼굴은 시간 숫자 아래에, 전신은 누끼 딴 춘봉이 가슴 위에 작은 원형 타이머가 올라감. 타이머가 끝나 지속 모드의 스톱워치로 넘어가면 얼굴 모드 춘봉이가 통통 튐</li>
       <li>검정 화면 모드에서는 춘봉이가 보이지 않음</li>
     </ul>
+    <h3>알림창에 표시</h3>
+    <ul>
+      <li>"🔔 알림창 표시"를 켜고 알림 권한을 허용하면, 타이머가 돌아가는 중에 홈 화면·다른 앱으로 나갔을 때 상단 알림창에 남은 시간이 표시됨. 알림의 버튼으로 일시정지·계속, 초기화 가능 (알림을 누르면 앱으로 돌아옴)</li>
+      <li>시간이 끝나면 앱 밖에서도 "시간 종료!" 알림과 진동이 옴</li>
+      <li>남은 시간은 안드로이드가 알림 갱신을 늦추면 몇 초 어긋나 보일 수 있음. 앱으로 돌아오면 바로 정확해짐</li>
+    </ul>
     <h3>알림</h3>
     <ul>
       <li>남은 시간 1분 이하: 진한 빨간색 / 10초 이하: 원이 깜빡임</li>
@@ -319,7 +326,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v16', APP_DATE = '12/09 14:20';
+  var APP_VERSION = 'v17', APP_DATE = '12/09 14:40';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -408,7 +415,7 @@
   }
   function isRest(n){ return /휴식|쉬는|쉼|break|rest/i.test(n || ''); }
   function draw(){
-    saveRun();
+    saveRun(); ntfUpdate();
     if(over){
       var oe = over.el, sh = Math.floor(over.base + oe), B0 = document.body.classList;
       showTm(buf ? buf + '_' : fmt(sh));
@@ -433,6 +440,40 @@
     document.querySelectorAll('.chip').forEach(function(c){ c.classList.toggle('on', c.dataset.text === curText); });
     $('go').textContent = t ? '일시정지' : (left<=0 ? '다시' : (left<total ? '계속' : '시작'));
   }
+  /* 알림창(상단바)에 남은 시간 표시: 앱을 벗어나 있을 때 갱신 */
+  var ntfOn = load('ct.ntf', false), ntfLast = '', ntfShown = false;
+  function swReg(){ return ('serviceWorker' in navigator) ? navigator.serviceWorker.ready : Promise.reject(); }
+  function ntfClose(){
+    ntfLast = ''; if(!ntfShown) return; ntfShown = false;
+    try { swReg().then(function(r){ return r.getNotifications({ tag:'ct' }); }).then(function(l){ l.forEach(function(n){ n.close(); }); }).catch(function(){}); } catch(e){}
+  }
+  function ntfUpdate(){
+    if(!ntfOn || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    var active = !!t || !!over || (left > 0 && left < total);
+    if(!document.hidden || !active || document.body.classList.contains('done')){ ntfClose(); return; }
+    var main = over ? '초과 +' + fmt(Math.floor(over.el)) : fmt(Math.max(0, Math.ceil(left)));
+    var sub = over ? '지속 모드' : targetHM ? (pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지') : seq ? (seq.steps[seq.i].name || '단계') + ' ' + (seq.i+1) + '/' + seq.steps.length : '';
+    var title = (t ? '' : '⏸ ') + main + (sub ? ' · ' + sub : '');
+    if(title === ntfLast) return; ntfLast = title; ntfShown = true;
+    try { swReg().then(function(r){ r.showNotification(title, { tag:'ct', silent:true, requireInteraction:true, renotify:false, icon:'icon-192.png', badge:'icon-192.png', body:'수업 타이머', actions:[{ action:'toggle', title: t ? '일시정지' : '계속' }, { action:'reset', title:'초기화' }] }); }).catch(function(){}); } catch(e){}
+  }
+  function ntfEnd(){
+    if(!ntfOn || !document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try { swReg().then(function(r){ r.showNotification('시간 종료!', { tag:'ct', requireInteraction:true, renotify:true, vibrate:[400,200,400,200,400], icon:'icon-192.png', badge:'icon-192.png', body:'수업 타이머' }); ntfShown = true; ntfLast = ''; }).catch(function(){}); } catch(e){}
+  }
+  function paintNtf(){ $('ntf').textContent = ntfOn && typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '🔔 알림창 표시 켜짐' : '🔔 알림창 표시 꺼짐'; }
+  $('ntf').onclick = function(){
+    if(typeof Notification === 'undefined'){ $('ntf').textContent = '이 기기에선 안 돼요'; setTimeout(paintNtf, 2500); return; }
+    if(ntfOn){ ntfOn = false; store('ct.ntf', false); ntfClose(); paintNtf(); return; }
+    Notification.requestPermission().then(function(p){
+      if(p === 'granted'){ ntfOn = true; store('ct.ntf', true); }
+      else { $('ntf').textContent = '알림 권한이 필요해요'; setTimeout(paintNtf, 2500); return; }
+      paintNtf(); ntfUpdate();
+    });
+  };
+  if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){
+    var d = e.data || {}; if(d.type === 'toggle') toggle(); else if(d.type === 'reset') resetAll();
+  });
   function renderPresets(){
     var box = $('presets'); box.innerHTML = '';
     presets.forEach(function(text){
@@ -497,7 +538,7 @@
   var wl = null;
   function lockOn(){ try { if(navigator.wakeLock && !wl) navigator.wakeLock.request('screen').then(function(l){ wl = l; l.addEventListener('release', function(){ wl = null; }); }).catch(function(){}); } catch(e){} }
   function lockOff(){ try { if(wl && !dark){ wl.release(); wl = null; } } catch(e){} }
-  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && t) lockOn(); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && t) lockOn(); ntfLast = ''; ntfUpdate(); });
   function pause(){ stop(); targetAt = null; targetHM = null; draw(); }
   function toggle(){ if(t) pause(); else run(); }
   function resetAll(){
@@ -529,6 +570,7 @@
       over = { base:base, el:Math.max(0,(Date.now()-endAt)/1000), t0:endAt }; sendState();
     } else { stop(); B.add('done'); }
     if(!quiet){
+      ntfEnd();
       B.add('blink');
       var n = 0; (function r(){ alarmRound(); if(++n < 4) alertTO.push(setTimeout(r, 2600)); })();
       blinkTO = setTimeout(function(){ B.remove('blink'); }, 12000);
@@ -891,7 +933,7 @@
 
   $('gver').textContent = APP_VERSION;
   $('ver').textContent = '버전 ' + APP_VERSION + ' · ' + APP_DATE + ' 업데이트';
-  setSound(sound); setSustain(sustain); setPet(load('ct.pet','face'));
+  setSound(sound); setSustain(sustain); paintNtf(); setPet(load('ct.pet','face'));
   renderPresets();
   if(!apply(curText, false)) apply('10', false);
   /* 뒤로 가기·새로고침 후에도 진행 중이던 타이머 이어서 복원 */

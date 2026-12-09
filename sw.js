@@ -1,5 +1,5 @@
 // 수업 타이머 오프라인 작동 파일 — 수정본을 올릴 때 VERSION 숫자를 올리세요.
-const VERSION = 'v16';
+const VERSION = 'v17';
 const CACHE = 'class-timer-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './fonts/jua.css', './chunbong.png', './chunbong_full.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
@@ -11,4 +11,12 @@ self.addEventListener('fetch', e => {
     if (res && res.ok && new URL(e.request.url).origin === location.origin) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return res;
   })));
+});
+// 알림창의 버튼·알림 탭 처리
+self.addEventListener('notificationclick', e => {
+  const act = e.action; e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    if (act === 'toggle' || act === 'reset') { cs.forEach(c => c.postMessage({ type: act })); if (!cs.length) return self.clients.openWindow('./'); return; }
+    const c = cs[0]; if (c && c.focus) return c.focus(); return self.clients.openWindow('./');
+  }));
 });
