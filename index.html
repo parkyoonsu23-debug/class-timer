@@ -44,6 +44,8 @@
   body.full.rest .time, body.full.rest .sub { color:#0b3d91; }
   .pomorow { display:none !important; gap:4px; font-size:13px; }
   body.pomo-on .pomorow { display:flex !important; }
+  .restbtn { display:none; }
+  body.pomo-on .restbtn { display:inline-block; color:#1a73e8; border-color:#cfe0fb !important; }
   .pomorow label input { width:auto !important; padding:0 !important; }
   .ttp { flex-basis:100%; font-size:13px; color:#8a4a45; min-height:0; }
   .ttp:empty { display:none; }
@@ -210,7 +212,7 @@
     <button id="save">저장</button>
     <button id="edit">편집</button>
   </div>
-  <div class="custom custom2"><span>특정 시각까지</span><input id="tt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 1630"><label title="그 시각까지 집중·휴식을 자동으로 나눠서 반복"><input type="checkbox" id="pomo">포모도로</label><button id="ttgo">시작</button><span id="ttp" class="ttp"></span></div>
+  <div class="custom custom2"><span>특정 시각까지</span><input id="tt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 1630"><label title="그 시각까지 집중·휴식을 자동으로 나눠서 반복"><input type="checkbox" id="pomo">포모도로</label><button id="ttgo">시작</button><button id="ttrest" class="restbtn" title="휴식(파란색)부터 시작하고, 이어서 집중·휴식을 반복">☕ 휴식부터</button><span id="ttp" class="ttp"></span></div>
   <div class="custom custom2 pomorow"><span>집중</span><input id="pf" type="number" min="1" max="120" value="25"><span>휴식</span><input id="pb" type="number" min="1" max="60" value="5"><span>긴 휴식</span><input id="pl" type="number" min="0" max="90" value="15"><span>분</span><label title="끄면 마지막이 집중으로 끝남"><input type="checkbox" id="pe" checked>마지막 휴식</label></div>
   <div class="hint" id="hint">원형 바를 돌려 분 조절 · 14:30까지 처럼 쓰면 그 시각까지 · 쉼표로 이어 쓰면 순차 타이머</div>
   <div class="tools">
@@ -245,7 +247,7 @@
     <h3>특정 시각까지</h3>
     <ul>
       <li>"특정 시각까지" 칸에 시각을 입력하고 <b>시작</b>(또는 Enter)을 누르면, 지금부터 그 시각까지 남은 시간으로 자동 설정되어 바로 시작 (예: 10:12에 11:00을 입력하면 48분 타이머). 시각은 1630, 16:30, 4시 30분, 오후 4시 반, 430처럼 간단히 써도 되고, 오전·오후를 안 쓰면 앞으로 가장 가까운 시각으로 읽음. 0~6시(새벽)는 이미 지났으면 다음날 새벽으로 읽음 (예: 밤 10시에 0130 → 내일 새벽 1:30). 입력 아래에 읽은 결과가 표시됨</li>
-      <li><b>포모도로</b>에 체크하면 나오는 칸에서 집중·휴식·긴 휴식(4번째 휴식, 0이면 없음) 분을 원하는 비율로 정할 수 있고(기본 25·5·15), 시작하면 그 시각까지 남은 시간을 그 비율에 가장 가깝게 자동으로 나눠서 순서대로 진행. 휴식 단계는 타이머가 파란색. 마지막은 기본으로 휴식으로 끝나며("마지막 휴식" 체크를 끄면 집중으로 끝남) 정확히 그 시각에 맞춰 종료. 만들어진 순서는 입력칸에 표시되어 그대로 저장도 가능</li>
+      <li><b>포모도로</b>에 체크하면 나오는 칸에서 <b>☕ 휴식부터</b> 버튼을 누르면 휴식(파란색)으로 먼저 시작하고 이어서 집중·휴식을 반복함. 집중·휴식·긴 휴식(4번째 휴식, 0이면 없음) 분을 원하는 비율로 정할 수 있고(기본 25·5·15), 시작하면 그 시각까지 남은 시간을 그 비율에 가장 가깝게 자동으로 나눠서 순서대로 진행. 휴식 단계는 타이머가 파란색. 마지막은 기본으로 휴식으로 끝나며("마지막 휴식" 체크를 끄면 집중으로 끝남) 정확히 그 시각에 맞춰 종료. 만들어진 순서는 입력칸에 표시되어 그대로 저장도 가능</li>
       <li>입력칸에 직접 써도 됨: <code>14:30까지</code>, <code>@14:30</code>, <code>오후 2시 30분까지</code> + <code>Enter</code></li>
       <li><b>저장</b>하면 프리셋 버튼이 되고, 누를 때마다 그 시점 기준으로 다시 계산됨. 이미 지난 시각은 설정되지 않음 (새벽 0~6시 제외)</li>
       <li>일시정지하거나 분을 조절하면 일반 타이머로 바뀜</li>
@@ -326,7 +328,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v18', APP_DATE = '12/09 22:40';
+  var APP_VERSION = 'v19', APP_DATE = '12/10 16:10';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -412,7 +414,7 @@
   function saveRun(){
     var active = !!t || !!over || (left > 0 && left < total) || (seq && seq.i > 0);
     if(!active){ try { localStorage.removeItem('ct.run'); } catch(e){} return; }
-    store('ct.run', { run:!!t, endAt:endAt, total:total, left:left, seqI:seq?seq.i:0, text:curText, pomo:(seq&&seq.pomo&&seq.tg)?seq.tg:null, targetAt:targetAt, targetHM:targetHM, over:over?{ base:over.base, el:over.el, t0:over.t0 }:null });
+    store('ct.run', { run:!!t, endAt:endAt, total:total, left:left, seqI:seq?seq.i:0, text:curText, pomo:(seq&&seq.pomo&&seq.tg)?seq.tg:null, pomoRF:!!(seq&&seq.rf), targetAt:targetAt, targetHM:targetHM, over:over?{ base:over.base, el:over.el, t0:over.t0 }:null });
   }
   function isRest(n){ return /휴식|쉬는|쉼|break|rest/i.test(n || ''); }
   function draw(){
@@ -543,7 +545,7 @@
   function pause(){ stop(); targetAt = null; targetHM = null; draw(); }
   function toggle(){ if(t) pause(); else run(); }
   function resetAll(){
-    if(seq && seq.pomo && seq.tg && applyPomo(seq.tg, false)) return;
+    if(seq && seq.pomo && seq.tg && applyPomo(seq.tg, false, seq.rf)) return;
     if(targetHM && apply(curText, false)) return;
     over = null; stop(); clearAlert(); buf = ''; document.body.classList.remove('done','over'); targetAt = null; targetHM = null;
     if(seq){ seq.i = 0; total = left = seq.steps[0].sec; } else left = total;
@@ -649,13 +651,17 @@
     store('ct.pomoCfg', c); return c;
   }
   function seqText(st){ return st.map(function(x){ return x.name + ' ' + (x.sec%60 ? fmt(x.sec) : x.sec/60); }).join(', '); }
-  function applyPomo(tg, start){
+  function applyPomo(tg, start, rf){
     var ti = targetInfo(tg); if(!ti){ flashBad('이미 지난 시각입니다'); return false; }
-    var pc = pomoCfg(), st = planPomo(ti.sec, pc.f, pc.b, pc.l, pc.e);
+    var pc = pomoCfg(), st;
+    if(rf){
+      var b0 = pc.b*60; if(ti.sec < b0 + 120){ flashBad('시간이 짧아 휴식부터 시작할 수 없어요'); return false; }
+      st = [{ name:'휴식', sec:b0 }].concat(planPomo(ti.sec - b0, pc.f, pc.b, pc.l, pc.e));
+    } else st = planPomo(ti.sec, pc.f, pc.b, pc.l, pc.e);
     if(st.length < 2) return apply('@' + pad2(tg.h) + ':' + pad2(tg.m), start);
     over = null; stop(); clearAlert(); buf = ''; targetAt = null; targetHM = null;
     document.body.classList.remove('done');
-    seq = { steps:st, i:0, pomo:true, tg:tg }; total = left = st[0].sec;
+    seq = { steps:st, i:0, pomo:true, tg:tg, rf:!!rf }; total = left = st[0].sec;
     curText = seqText(st); store('ct.last', curText); $('inp').value = curText;
     draw(); if(start) run(); return true;
   }
@@ -676,15 +682,16 @@
   }
   $('tt').addEventListener('input', ttPreview);
   ttPreview();
-  function goTarget(){
+  function goTarget(rf){
     var v = $('tt').value.trim(); if(!v){ $('tt').focus(); return; }
     var tg = ttPreview(); if(!tg){ $('tt').classList.add('bad'); setTimeout(function(){ $('tt').classList.remove('bad'); }, 900); $('tt').select(); return; }
     store('ct.tt', v);
-    var ok = pomoOn ? applyPomo(tg, true) : apply('@' + pad2(tg.h) + ':' + pad2(tg.m), true);
+    var ok = pomoOn ? applyPomo(tg, true, rf === true) : apply('@' + pad2(tg.h) + ':' + pad2(tg.m), true);
     if(!ok) $('tt').focus();
   }
-  $('ttgo').onclick = goTarget;
-  $('tt').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); goTarget(); } e.stopPropagation(); });
+  $('ttgo').onclick = function(){ goTarget(false); };
+  $('ttrest').onclick = function(){ goTarget(true); };
+  $('tt').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); goTarget(false); } e.stopPropagation(); });
   var petMode = 'face';
   function setPet(v){
     if(v === true) v = 'face'; if(v === false) v = 'off';
@@ -942,7 +949,7 @@
     var r = savedRun; if(!r || !r.text) return;
     var tg = parseTarget(r.text), st = tg ? null : parseSeq(r.text);
     seq = (st && !(st.length === 1 && !st[0].name)) ? { steps:st, i:Math.min(r.seqI||0, st.length-1) } : null;
-    if(seq && r.pomo){ seq.pomo = true; seq.tg = r.pomo; }
+    if(seq && r.pomo){ seq.pomo = true; seq.tg = r.pomo; seq.rf = !!r.pomoRF; }
     curText = r.text; $('inp').value = curText; total = r.total; targetAt = r.targetAt || null; targetHM = r.targetHM || null;
     if(r.over){
       over = { base:r.over.base, el:r.over.el, t0:r.over.t0 };
