@@ -1,5 +1,5 @@
 // 수업 타이머 오프라인 작동 파일 — 수정본을 올릴 때 VERSION 숫자를 올리세요.
-const VERSION = 'v20';
+const VERSION = 'v21';
 const CACHE = 'class-timer-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './fonts/jua.css', './chunbong.png', './chunbong_full.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
@@ -7,6 +7,12 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 // 글꼴 파일 등은 처음 쓸 때 저장해 두었다가 오프라인에서도 사용
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const u = new URL(e.request.url);
+  // 화면 파일(index.html)은 인터넷이 되면 항상 최신본을 먼저 받고, 오프라인일 때만 저장본을 씀
+  if (u.origin === location.origin && (u.pathname.endsWith('/') || u.pathname.endsWith('/index.html'))) {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(res => { if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    return;
+  }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(res => {
     if (res && res.ok && new URL(e.request.url).origin === location.origin) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return res;
