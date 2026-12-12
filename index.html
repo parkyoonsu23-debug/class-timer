@@ -308,7 +308,7 @@
     <ul>
       <li>"🔔 알림창 표시"를 켜고 알림 권한을 허용하면, 타이머가 돌아가는 동안 상단 알림창에 남은 시간이 표시됨 (켤 때 확인용 알림이 한 번 뜸. 안 뜨면 안드로이드 설정 → 앱 → Chrome(또는 수업 타이머) → 알림이 켜져 있는지 확인). 알림의 버튼으로 일시정지·계속, 초기화 가능 (알림을 누르면 앱으로 돌아옴)</li>
       <li>시간이 끝나면 앱 밖에서도 "시간 종료!" 알림과 진동이 옴</li>
-      <li>남은 시간은 안드로이드가 알림 갱신을 늦추면 몇 초 어긋나 보일 수 있음. 앱으로 돌아오면 바로 정확해짐</li>
+      <li>남은 시간은 안드로이드가 앱이 멈추지 않도록 사람이 들을 수 없는 아주 작은 소리를 계속 재생하며(알림창에 음악 컨트롤처럼 남은 시간이 함께 뜰 수 있음), 일시정지 버튼으로 멈출 수 있음</li>
     </ul>
     <h3>알림</h3>
     <ul>
@@ -328,7 +328,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v22', APP_DATE = '12/12 12:10';
+  var APP_VERSION = 'v23', APP_DATE = '12/12 12:50';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -461,7 +461,39 @@
       return cv.toDataURL('image/png');
     } catch(e){ return 'icon-192.png'; }
   }
+  /* 앱을 벗어나도 타이머가 멈추지 않도록, 사람이 들을 수 없는 아주 작은 소리를 반복 재생 (+ 잠금화면·알림창의 미디어 컨트롤에 남은 시간 표시) */
+  var keepAudio = null, mdLast = '';
+  function keepWav(){
+    var n = 8000, b = new ArrayBuffer(44 + n*2), v = new DataView(b), i;
+    function ws(o, s){ for(var k=0;k<s.length;k++) v.setUint8(o+k, s.charCodeAt(k)); }
+    ws(0,'RIFF'); v.setUint32(4, 36+n*2, true); ws(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,8000,true); v.setUint32(28,16000,true); v.setUint16(32,2,true); v.setUint16(34,16,true); ws(36,'data'); v.setUint32(40,n*2,true);
+    for(i=0;i<n;i++) v.setInt16(44+i*2, Math.round(Math.sin(i*2*Math.PI*40/8000)*40), true);
+    return URL.createObjectURL(new Blob([b], { type:'audio/wav' }));
+  }
+  function keepSet(on, title, sub){
+    try {
+      if(on){
+        if(!keepAudio){ keepAudio = new Audio(keepWav()); keepAudio.loop = true; keepAudio.volume = 1; }
+        if(keepAudio.paused) keepAudio.play().catch(function(){});
+        if('mediaSession' in navigator){
+          var key = title + '|' + sub;
+          if(key !== mdLast){
+            mdLast = key;
+            navigator.mediaSession.metadata = new MediaMetadata({ title:title, artist:sub || '수업 타이머', album:'수업 타이머', artwork:[{ src:'icon-192.png', sizes:'192x192', type:'image/png' }] });
+          }
+          navigator.mediaSession.playbackState = 'playing';
+          navigator.mediaSession.setActionHandler('pause', function(){ if(t) toggle(); });
+          navigator.mediaSession.setActionHandler('play', function(){ if(!t) toggle(); });
+        }
+      } else if(keepAudio && !keepAudio.paused){ keepAudio.pause(); mdLast = ''; if('mediaSession' in navigator){ try { navigator.mediaSession.playbackState = 'paused'; } catch(e){} } }
+    } catch(e){}
+  }
   function ntfUpdate(){
+    try {
+      var on = ntfOn && !!t && !document.body.classList.contains('done');
+      keepSet(on, over ? '초과 +' + fmt(Math.floor(over.el)) : fmt(Math.max(0, Math.ceil(left))), over ? '지속 모드' : targetHM ? (pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지') : seq ? (seq.steps[seq.i].name || '단계') + ' ' + (seq.i+1) + '/' + seq.steps.length : '');
+    } catch(e){}
     if(!ntfOn || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     var active = !!t || !!over || (left > 0 && left < total);
     if(!active || document.body.classList.contains('done')){ ntfClose(); return; }
