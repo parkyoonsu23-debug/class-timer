@@ -339,7 +339,7 @@
     <h3>알림창에 표시</h3>
     <ul>
       <li>"🔔 알림창 표시"를 켜고 알림 권한을 허용하면, 타이머가 돌아가는 동안 상단 알림창에 남은 시간이 표시됨 (켤 때 확인용 알림이 한 번 뜸. 안 뜨면 안드로이드 설정 → 앱 → Chrome(또는 수업 타이머) → 알림이 켜져 있는지 확인). 알림의 버튼으로 일시정지·계속, 초기화 가능 (알림을 누르면 앱으로 돌아옴)</li>
-      <li>시간이 끝나면 앱 밖에서도 "시간 종료!" 알림과 진동이 옴</li>
+      <li>시간이 끝나면 앱 밖에서도 화면 위에 "시간 종료!" 팝업 알림과 진동이 옴. 팝업이 안 뜨면 안드로이드 설정 → 앱 → Chrome(또는 수업 타이머) → 알림에서 "사이트 알림"(또는 해당 알림 범주)의 팝업·소리 표시를 켜 주세요</li>
       <li>남은 시간은 안드로이드가 앱이 멈추지 않도록 사람이 들을 수 없는 아주 작은 소리를 계속 재생하며(알림창에 음악 컨트롤처럼 남은 시간이 함께 뜰 수 있음), 일시정지 버튼으로 멈출 수 있음</li>
     </ul>
     <h3>알림</h3>
@@ -360,7 +360,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v27', APP_DATE = '12/14 22:10';
+  var APP_VERSION = 'v28', APP_DATE = '12/14 22:30';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -543,8 +543,8 @@
   }
   function ntfFail(){ $('ntf').textContent = '알림을 띄우지 못했어요'; setTimeout(paintNtf, 3000); }
   function ntfEnd(){
-    if(!ntfOn || !document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-    try { swReg().then(function(r){ r.showNotification('시간 종료!', { tag:'ct', requireInteraction:true, renotify:true, vibrate:[400,200,400,200,400], icon:'icon-192.png', badge:'icon-192.png', body:'수업 타이머' }); ntfShown = true; ntfLast = ''; }).catch(function(){}); } catch(e){}
+    if(!document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try { swReg().then(function(r){ r.showNotification('⏰ 시간 종료!', { tag:'ct-end', silent:false, requireInteraction:true, renotify:true, vibrate:[400,200,400,200,400], icon:'icon-192.png', badge:'icon-192.png', body:'수업 타이머가 끝났어요 · 눌러서 열기' }); ntfShown = true; ntfLast = ''; }).catch(function(){}); } catch(e){}
   }
   function paintNtf(){ $('ntf').textContent = ntfOn && typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '🔔 알림창 표시 켜짐' : '🔔 알림창 표시 꺼짐'; }
   $('ntf').onclick = function(){
@@ -555,7 +555,7 @@
       if(p === 'granted'){ ntfOn = true; store('ct.ntf', true); }
       else { $('ntf').textContent = '알림 권한이 필요해요'; setTimeout(paintNtf, 2500); return; }
       paintNtf(); ntfUpdate();
-      try { swReg().then(function(r){ r.showNotification('알림창 표시가 켜졌어요', { tag:'ct-test', silent:true, icon:'icon-192.png', badge:'icon-192.png', body:'타이머가 돌아가는 동안 여기에 남은 시간이 표시돼요' }); }).catch(ntfFail); } catch(e){ ntfFail(); }
+      try { swReg().then(function(r){ r.showNotification('🔔 알림이 켜졌어요', { tag:'ct-test', silent:false, vibrate:[200,100,200], requireInteraction:false, icon:'icon-192.png', badge:'icon-192.png', body:'이렇게 화면 위에 팝업으로 떠요. 타이머가 돌아가는 동안엔 알림창에 남은 시간이 표시돼요' }); }).catch(ntfFail); } catch(e){ ntfFail(); }
     });
   };
   if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){
@@ -1068,12 +1068,13 @@
     var c = $('wchip'); c.classList.add('done'); $('wt').textContent = '파도가 지나갔어요'; c.hidden = false;
     try { chime(); setTimeout(chime, 900); setTimeout(chime, 1800); } catch(e){}
     try { if(navigator.vibrate) navigator.vibrate([300,150,300,150,300]); } catch(e){}
-    try { if(typeof swReg === 'function' && document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') swReg().then(function(r){ r.showNotification('🌊 파도가 지나갔어요', { tag:'ct-wave', vibrate:[300,150,300], icon:'icon-192.png', body:'욕구 파도타기 시간이 끝났어요' }); }).catch(function(){}); } catch(e){}
+    try { if(typeof swReg === 'function' && document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') swReg().then(function(r){ r.showNotification('🌊 파도가 지나갔어요', { tag:'ct-wave', silent:false, renotify:true, requireInteraction:true, vibrate:[300,150,300,150,300], icon:'icon-192.png', badge:'icon-192.png', body:'욕구 파도타기 시간이 끝났어요 · 눌러서 열기' }); }).catch(function(){}); } catch(e){}
     clearTimeout(WV.hideT); WV.hideT = setTimeout(wvDismiss, 30000);
     wvPaint();
   }
   function wvDismiss(){ var c = $('wchip'); c.classList.remove('done'); c.hidden = true; wvPaint(); }
   function wvStart(){
+    try { if(typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch(e){}
     var m = Math.max(1, Math.min(60, Math.round(+$('wmin').value || WV.min)));
     WV.min = m; store('ct.wavemin', m); $('wmin').value = m;
     WV.end = Date.now() + m*60000; store('ct.wave', WV.end);
