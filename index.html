@@ -360,7 +360,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v28', APP_DATE = '12/14 22:30';
+  var APP_VERSION = 'v29', APP_DATE = '12/14 23:20';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -528,8 +528,11 @@
   }
   function ntfUpdate(){
     try {
-      var on = ntfOn && !!t && !document.body.classList.contains('done');
-      keepSet(on, over ? '초과 +' + fmt(Math.floor(over.el)) : fmt(Math.max(0, Math.ceil(left))), over ? '지속 모드' : targetHM ? (pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지') : seq ? (seq.steps[seq.i].name || '단계') + ' ' + (seq.i+1) + '/' + seq.steps.length : '');
+      var wOn = (typeof WV !== 'undefined') && WV.end > Date.now() && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+      var mOn = ntfOn && !!t && !document.body.classList.contains('done');
+      if(mOn) keepSet(true, over ? '초과 +' + fmt(Math.floor(over.el)) : fmt(Math.max(0, Math.ceil(left))), over ? '지속 모드' : targetHM ? (pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지') : seq ? (seq.steps[seq.i].name || '단계') + ' ' + (seq.i+1) + '/' + seq.steps.length : '');
+      else if(wOn) keepSet(true, '🌊 ' + fmt(wvLeft()), '욕구 파도타기');
+      else keepSet(false, '', '');
     } catch(e){}
     if(!ntfOn || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     var active = !!t || !!over || (left > 0 && left < total);
@@ -559,7 +562,7 @@
     });
   };
   if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){
-    var d = e.data || {}; if(d.type === 'toggle') toggle(); else if(d.type === 'reset') resetAll();
+    var d = e.data || {}; if(d.type === 'toggle') toggle(); else if(d.type === 'reset') resetAll(); else if(d.type === 'wavecancel') wvCancel();
   });
   function renderPresets(){
     var box = $('presets'); box.innerHTML = '';
@@ -1051,7 +1054,21 @@
   /* ---------- 욕구 파도타기: 메인 타이머와 따로 도는 보조 타이머 (연동되지 않고 이 기기에서만 동작) ---------- */
   var WV = { end:+load('ct.wave', 0) || 0, min:+load('ct.wavemin', 15) || 15, iv:null, hideT:null };
   function wvLeft(){ return Math.max(0, Math.ceil((WV.end - Date.now())/1000)); }
+  var wvNtfLast = '', wvNtfAt = 0;
+  function wvNtfClose(){
+    wvNtfLast = '';
+    try { swReg().then(function(r){ return r.getNotifications({ tag:'ct-wave-run' }); }).then(function(l){ l.forEach(function(n){ n.close(); }); }).catch(function(){}); } catch(e){}
+  }
+  function wvNtf(){
+    if(typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if(!(WV.end > Date.now())){ if(wvNtfLast) wvNtfClose(); return; }
+    var main = fmt(wvLeft()), nw = Date.now();
+    if(main === wvNtfLast || nw - wvNtfAt < 1000) return; wvNtfLast = main; wvNtfAt = nw;
+    var short_ = wvLeft() >= 60 ? String(Math.ceil(wvLeft()/60)) : String(wvLeft());
+    try { swReg().then(function(r){ r.showNotification('🌊 ' + main, { tag:'ct-wave-run', silent:true, renotify:false, requireInteraction:true, icon:ntfImg(short_, true), badge:ntfImg(short_, false), body:'욕구 파도타기 · 수업 타이머', actions:[{ action:'wavecancel', title:'취소' }] }); }).catch(function(){ wvNtfLast = ''; }); } catch(e){}
+  }
   function wvPaint(){
+    wvNtf(); if(typeof ntfUpdate === 'function') ntfUpdate();
     var on = WV.end > Date.now(), B = document.body.classList;
     B.toggle('wave-on', on);
     $('wchip').hidden = !on && !$('wchip').classList.contains('done');
@@ -1064,7 +1081,7 @@
     wvPaint();
   }
   function wvFinish(){
-    WV.end = 0; store('ct.wave', 0); clearInterval(WV.iv); WV.iv = null;
+    WV.end = 0; store('ct.wave', 0); clearInterval(WV.iv); WV.iv = null; wvNtfClose();
     var c = $('wchip'); c.classList.add('done'); $('wt').textContent = '파도가 지나갔어요'; c.hidden = false;
     try { chime(); setTimeout(chime, 900); setTimeout(chime, 1800); } catch(e){}
     try { if(navigator.vibrate) navigator.vibrate([300,150,300,150,300]); } catch(e){}
@@ -1080,7 +1097,7 @@
     WV.end = Date.now() + m*60000; store('ct.wave', WV.end);
     wvDismiss(); clearInterval(WV.iv); WV.iv = setInterval(wvTick, 500); wvPaint();
   }
-  function wvCancel(){ WV.end = 0; store('ct.wave', 0); clearInterval(WV.iv); WV.iv = null; wvDismiss(); }
+  function wvCancel(){ WV.end = 0; store('ct.wave', 0); clearInterval(WV.iv); WV.iv = null; wvNtfClose(); wvDismiss(); }
   $('wave').onclick = function(){ document.body.classList.toggle('wave-open'); };
   $('wgo').onclick = function(){ if(WV.end > Date.now()) wvCancel(); else wvStart(); };
   $('wmin').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(!(WV.end > Date.now())) wvStart(); } e.stopPropagation(); });
