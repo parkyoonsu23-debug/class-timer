@@ -229,7 +229,7 @@
   </div>
   <div class="custom custom2"><span>특정 시각까지</span><input id="tt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 1630"><label title="그 시각까지 집중·휴식을 자동으로 나눠서 반복"><input type="checkbox" id="pomo">포모도로</label><button id="ttgo">시작</button><button id="ttrest" class="restbtn" title="휴식(파란색)부터 시작하고, 이어서 집중·휴식을 반복">☕ 휴식부터</button><span id="ttp" class="ttp"></span></div>
   <div class="custom custom2 pomorow"><span>집중</span><input id="pf" type="number" min="1" max="120" value="25"><span>휴식</span><input id="pb" type="number" min="1" max="60" value="5"><span>긴 휴식</span><input id="pl" type="number" min="0" max="90" value="15"><span>분</span><label title="끄면 마지막이 집중으로 끝남"><input type="checkbox" id="pe" checked>마지막 휴식</label></div>
-  <div class="waverow" id="waverow"><span>🌊 욕구 파도타기</span><input id="wmin" type="number" min="1" max="60" value="15"><span>분</span><button id="wgo">시작</button></div>
+  <div class="waverow" id="waverow"><span>🌊 욕구 파도타기</span><input id="wmin" type="number" min="1" max="60" value="15"><span>분</span><button id="wgo">시작</button><button id="wx" hidden>취소</button></div>
   <div class="custom custom2 syncrow"><span>연동 코드</span><input id="scode" type="text" autocomplete="off" spellcheck="false" placeholder="내가 정한 코드 (영문·숫자 8자 이상)"><button id="syon">연동 켜기</button><button id="synew">새 코드</button><button id="sycopy">복사</button><span id="sstat" class="ttp" style="flex-basis:100%"></span></div>
   <div class="hint" id="hint">원형 바를 돌려 분 조절 · 14:30까지 처럼 쓰면 그 시각까지 · 쉼표로 이어 쓰면 순차 타이머</div>
   <div class="tools">
@@ -325,7 +325,7 @@
     </ul>
     <h3>욕구 파도타기</h3>
     <ul>
-      <li>"🌊 욕구 파도타기"를 누르면 분 입력칸이 열리고, <b>시작</b>을 누르면 메인 타이머와 상관없이 따로 카운트다운이 돌아감 (기본 15분, 1~60분). 메인 타이머를 쓰는 중에도 함께 쓸 수 있음</li>
+      <li>"🌊 욕구 파도타기"를 누르면 분 입력칸이 열리고, <b>시작</b>을 누르면 메인 타이머와 상관없이 따로 카운트다운이 돌아감 (기본 15분, 1~60분). 메인 타이머를 쓰는 중에도 함께 쓸 수 있음. 진행 중에 <b>다시 시작</b>을 누르면 시간이 처음부터 다시 시작됨</li>
       <li>남은 시간은 화면 왼쪽 위의 파란 표시에 보임. 누르면 입력칸이 열리고 닫히며, <b>취소</b>로 중간에 멈출 수 있음</li>
       <li>끝나면 알림음·진동과 함께 "파도가 지나갔어요"가 뜸 (누르면 사라짐). 새로고침하거나 앱을 다시 열어도 이어서 진행됨. 다른 기기와 연동되지 않고 이 기기에서만 동작함</li>
     </ul>
@@ -360,7 +360,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v29', APP_DATE = '12/14 23:20';
+  var APP_VERSION = 'v30', APP_DATE = '12/15 20:40';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -1073,8 +1073,8 @@
     B.toggle('wave-on', on);
     $('wchip').hidden = !on && !$('wchip').classList.contains('done');
     if(on) $('wt').textContent = fmt(wvLeft());
-    $('wgo').textContent = on ? '취소' : '시작';
-    $('wmin').disabled = on;
+    $('wgo').textContent = on ? '다시 시작' : '시작';
+    $('wx').hidden = !on;
   }
   function wvTick(){
     if(WV.end && Date.now() >= WV.end){ wvFinish(); return; }
@@ -1085,7 +1085,6 @@
     var c = $('wchip'); c.classList.add('done'); $('wt').textContent = '파도가 지나갔어요'; c.hidden = false;
     try { chime(); setTimeout(chime, 900); setTimeout(chime, 1800); } catch(e){}
     try { if(navigator.vibrate) navigator.vibrate([300,150,300,150,300]); } catch(e){}
-    try { if(typeof swReg === 'function' && document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') swReg().then(function(r){ r.showNotification('🌊 파도가 지나갔어요', { tag:'ct-wave', silent:false, renotify:true, requireInteraction:true, vibrate:[300,150,300,150,300], icon:'icon-192.png', badge:'icon-192.png', body:'욕구 파도타기 시간이 끝났어요 · 눌러서 열기' }); }).catch(function(){}); } catch(e){}
     clearTimeout(WV.hideT); WV.hideT = setTimeout(wvDismiss, 30000);
     wvPaint();
   }
@@ -1099,8 +1098,9 @@
   }
   function wvCancel(){ WV.end = 0; store('ct.wave', 0); clearInterval(WV.iv); WV.iv = null; wvNtfClose(); wvDismiss(); }
   $('wave').onclick = function(){ document.body.classList.toggle('wave-open'); };
-  $('wgo').onclick = function(){ if(WV.end > Date.now()) wvCancel(); else wvStart(); };
-  $('wmin').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(!(WV.end > Date.now())) wvStart(); } e.stopPropagation(); });
+  $('wgo').onclick = function(){ wvStart(); };
+  $('wx').onclick = function(){ wvCancel(); };
+  $('wmin').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); wvStart(); } e.stopPropagation(); });
   $('wchip').onclick = function(){ if($('wchip').classList.contains('done')) wvDismiss(); else document.body.classList.toggle('wave-open'); };
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) wvTick(); });
   $('wmin').value = WV.min;
