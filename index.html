@@ -334,7 +334,9 @@
       <li>"🔗 기기 연동"을 누르고 <b>연동 켜기</b>를 누르면 연동 코드가 만들어짐. 다른 기기에서도 같은 코드를 입력하고 연동을 켜면, 한쪽에서 시작·일시정지·초기화·시간 변경을 할 때 다른 쪽에도 바로 반영됨 (양방향)</li>
       <li>코드는 직접 정해서 입력해도 됨 (영문·숫자 8자 이상, 너무 쉬운 코드는 남이 맞출 수 있으니 피할 것). 연동이 켜져 있는 동안에는 코드가 잠겨 있어 실수로 바뀌지 않고, "새 코드"는 두 번 눌러야 바뀜. 코드를 바꾸려면 연동을 끈 뒤 새 코드를 입력</li>
       <li>코드를 아는 기기는 모두 연결되므로 다른 사람에게 알려 주지 말 것. 끄려면 <b>연동 끄기</b></li>
-      <li>인터넷이 필요하며, 끊겨도 각자 타이머는 계속 돌고 다시 연결되면 맞춰짐</li>
+      <li>인터넷이 필요함. 공개 연동 서버 4곳에 동시에 연결해서 한 곳이 막혀도 동작하고, 타이머 내용은 연동 코드로 암호화되어 코드를 모르면 볼 수 없음</li>
+      <li>끊겨도 각자 타이머는 계속 돌고 다시 연결되면 맞춰짐. 나중에 켠 기기도 켜자마자 지금 상태를 받아 옴</li>
+      <li>연동이 이상하면 <b>점검</b>을 누르면 서버별 연결 상태가 표시됨</li>
     </ul>
     <h3>알림창에 표시</h3>
     <ul>
@@ -360,7 +362,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v36', APP_DATE = '12/17 11:45';
+  var APP_VERSION = 'v37', APP_DATE = '12/17 12:00';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -669,16 +671,18 @@
     }
     draw();
   }
+  var autoTick = false;
   function tick(){
     if(over){ over.el = (Date.now() - over.t0)/1000; draw(); return; }
     left = (endAt - Date.now())/1000;
-    if(left <= 0){
+    if(left <= 0){ autoTick = true; try {
       if(seq && seq.i < seq.steps.length-1){
         seq.i++; total = left = seq.steps[seq.i].sec; endAt = seq.pomo ? endAt + left*1000 : Date.now() + left*1000;
         chime(); var B = document.body.classList; B.remove('flash'); void document.body.offsetWidth; B.add('flash');
         setTimeout(function(){ B.remove('flash'); }, 1100);
       } else { finishAll(); return; }
-    }
+      draw(); return;
+    } finally { autoTick = false; } }
     draw();
   }
 
@@ -1106,83 +1110,242 @@
   $('wmin').value = WV.min;
   if(WV.end > Date.now()){ WV.iv = setInterval(wvTick, 500); document.body.classList.add('wave-open'); } else if(WV.end){ WV.end = 0; store('ct.wave', 0); }
   wvPaint();
-  /* ---------- 기기 연동 (폰·PC 타이머를 같은 코드로 연결) ---------- */
-  var SY = { code:load('ct.sync', ''), es:null, id:Math.random().toString(36).slice(2,10), lastKey:'', lastTs:0, applying:false, st:'', srv:load('ct.synsrv', 0), ids:{}, at:'' };
-  function syStamp(t){ if(t > SY.srv){ SY.srv = t; store('ct.synsrv', t); } }
+  /* ---------- 기기 연동 (폰·PC 타이머를 같은 코드로 연결) ----------
+     공개 MQTT 서버 여러 곳에 동시에 접속해 주고받음 (한 곳이 막혀도 나머지로 동작).
+     내용은 연동 코드로 암호화(AES-GCM)하고 주제 이름도 코드의 해시라서, 코드를 모르면 읽거나 바꿀 수 없음.
+     서버에 마지막 상태가 보관(retain)되어 나중에 켠 기기도 접속하자마자 현재 상태를 받음.
+     순서는 시계 + 논리 시계(hlc)로 정해서, 기기 시계가 조금 어긋나도 나중에 누른 쪽이 이김.
+     타이머가 저절로 넘어가는 것(다음 단계, 종료)은 기기마다 똑같이 계산되므로 보내지 않음. */
+  var TE = new TextEncoder(), TD = new TextDecoder();
+  var SY = { code:load('ct.sync', ''), id:'', dev:String(load('ct.sydev', '') || ''), lastKey:'', applying:false, gen:0,
+    key:null, topic:'', err:'', hlc:+load('ct.syhlc', 0) || 0, cur:load('ct.sycur', null) || { h:0, i:'' }, raw:null, rawFor:'', pend:null,
+    lastRx:'', lastTx:'', note:'', noteUntil:0, q:Promise.resolve(), boot:true, fresh:true };
+  if(!/^[a-z0-9]{8}$/.test(SY.dev)){ SY.dev = (Math.random().toString(36).slice(2) + '00000000').slice(0, 8); store('ct.sydev', SY.dev); }
+  SY.id = SY.dev + '.' + (Math.random().toString(36).slice(2) + '0000').slice(0, 4);
+  SY.off = load('ct.syoff', null) || {}; SY.offS = {};   /* 다른 기기와의 시계 차이(ms): 기기별 최근 표본의 최솟값 */
+  var SYB = (window.__ctBrokers || [
+    { n:'EMQX', u:'wss://broker.emqx.io:8084/mqtt' },
+    { n:'HiveMQ', u:'wss://broker.hivemq.com:8884/mqtt' },
+    { n:'shiftr', u:'wss://public.cloud.shiftr.io', user:'public', pass:'public' },
+    { n:'Eclipse', u:'wss://mqtt.eclipseprojects.io/mqtt' }
+  ]).map(function(b){ return { n:b.n, u:b.u, user:b.user || '', pass:b.pass || '', ws:null, ok:false, st:'꺼짐', buf:new Uint8Array(0), retry:0, rt:null, ct:null, pi:null, rx:0, seenH:0, healH:0 }; });
   function syClock(){ var d = new Date(); return d.getHours() + ':' + ('0'+d.getMinutes()).slice(-2) + ':' + ('0'+d.getSeconds()).slice(-2); }
-  function syBase(){ return 'https://ntfy.sh/ctimer-' + SY.code; }
+  function syB64e(u){ var s = ''; for(var i=0;i<u.length;i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function syB64d(s){ var b = atob(s), u = new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i] = b.charCodeAt(i); return u; }
+  function syHex(buf){ var u = new Uint8Array(buf), s = ''; for(var i=0;i<u.length;i++) s += ('0' + u[i].toString(16)).slice(-2); return s; }
+  function syNewer(a, b){ return a.h > b.h || (a.h === b.h && a.i > b.i); }
+  function syKeep(){ store('ct.sycur', SY.cur); store('ct.syraw', SY.raw ? { f:SY.rawFor, b:syB64e(SY.raw) } : null); }
+  try { var syr0 = load('ct.syraw', null); if(syr0 && syr0.b){ SY.raw = syB64d(syr0.b); SY.rawFor = syr0.f || ''; } } catch(e){}
   function keyOf(p){
     if(!p) return 'clear|' + curText + '|' + total;
     return JSON.stringify([p.run, p.run ? p.endAt : p.left, p.total, p.seqI, p.text, p.pomo, p.pomoRF, p.targetAt, p.over ? [p.over.base, p.run ? p.over.t0 : p.over.el] : null]);
   }
+  function sySame(a, b){
+    if(!a || !b) return false;
+    if(!!a.run !== !!b.run || a.text !== b.text || a.total !== b.total || (a.seqI||0) !== (b.seqI||0) || (a.pomo||null) !== (b.pomo||null) || !!a.pomoRF !== !!b.pomoRF || (a.targetAt||null) !== (b.targetAt||null) || !a.over !== !b.over) return false;
+    if(a.over) return Math.abs(a.over.t0 - b.over.t0) < 1500 && (a.run || Math.abs(a.over.el - b.over.el) < 1.5);
+    return a.run ? Math.abs(a.endAt - b.endAt) < 1500 : Math.abs(a.left - b.left) < 1.5;
+  }
+  /* 암호화 (연동 코드에서 만든 키) */
+  function syEnc(obj){
+    var iv = new Uint8Array(12); crypto.getRandomValues(iv);
+    return crypto.subtle.encrypt({ name:'AES-GCM', iv:iv }, SY.key, TE.encode(JSON.stringify(obj))).then(function(ct){
+      var c = new Uint8Array(ct), out = new Uint8Array(12 + c.length); out.set(iv, 0); out.set(c, 12); return out;
+    });
+  }
+  function syDec(u){
+    if(!SY.key || u.length < 29) return Promise.resolve(null);
+    return crypto.subtle.decrypt({ name:'AES-GCM', iv:u.slice(0, 12) }, SY.key, u.slice(12)).then(function(pt){ return JSON.parse(TD.decode(pt)); }, function(){ return null; });
+  }
+  /* MQTT 3.1.1 (웹소켓) 최소 구현: 접속·구독·보관 발행·핑 */
+  function mqLen(n){ var a = []; do { var d = n % 128; n = Math.floor(n/128); if(n > 0) d |= 128; a.push(d); } while(n > 0); return a; }
+  function mqStr(s){ var b = TE.encode(s), a = [b.length >> 8, b.length & 255]; for(var i=0;i<b.length;i++) a.push(b[i]); return a; }
+  function mqPkt(h, body){ var l = mqLen(body.length), out = new Uint8Array(1 + l.length + body.length); out[0] = h; out.set(l, 1); out.set(body, 1 + l.length); return out; }
+  function mqSend(b, u){ try { if(b.ws && b.ws.readyState === 1){ b.ws.send(u); return true; } } catch(e){} return false; }
+  function mqPub(b, u, kind){
+    if(!b.ok || !SY.topic) return false;
+    var t = mqStr(SY.topic), body = new Uint8Array(t.length + 1 + u.length); body.set(t, 0); body[t.length] = kind || 2; body.set(u, t.length + 1);
+    return mqSend(b, mqPkt(0x31, body));
+  }
+  function mqConnectPkt(b){
+    var f = 0x02, v = [0,4,77,81,84,84,4,0,0,45], p = mqStr('ct' + SY.dev + Math.random().toString(36).slice(2,10));
+    if(b.user){ f |= 0x80; p = p.concat(mqStr(b.user)); }
+    if(b.pass){ f |= 0x40; p = p.concat(mqStr(b.pass)); }
+    v[7] = f; return mqPkt(0x10, v.concat(p));
+  }
+  var MQ_WAIT = [2, 4, 8, 15, 30, 60];
+  function mqClose(b){ var w = b.ws; b.ws = null; b.ok = false; clearInterval(b.pi); clearTimeout(b.ct); if(w){ try { w.onopen = w.onclose = w.onerror = w.onmessage = null; if(w.readyState === 1) w.send(new Uint8Array([0xE0, 0])); w.close(); } catch(e){} } }
+  function mqKill(b){ clearTimeout(b.rt); b.rt = null; mqClose(b); b.st = '꺼짐'; }
+  function mqLater(b){
+    clearTimeout(b.rt); b.rt = null; if(!SY.code || !SY.topic) return;
+    var s = MQ_WAIT[Math.min(b.retry, MQ_WAIT.length - 1)]; b.retry++;
+    b.rt = setTimeout(function(){ b.rt = null; mqOpen(b); }, s*1000);
+  }
+  function mqDrop(b, why){ mqClose(b); b.st = why || '끊김'; syPaint(); mqLater(b); }
+  function mqOpen(b){
+    clearTimeout(b.rt); b.rt = null; mqClose(b);
+    if(!SY.code || !SY.topic) return;
+    var ws;
+    try { ws = new WebSocket(b.u, ['mqtt']); } catch(e){ b.st = '연결 실패'; mqLater(b); return; }
+    ws.binaryType = 'arraybuffer'; b.ws = ws; b.st = '연결 중'; b.buf = new Uint8Array(0); b.seenH = 0; b.healH = 0; b.rx = Date.now();
+    ws.onopen = function(){ if(b.ws === ws) mqSend(b, mqConnectPkt(b)); };
+    ws.onmessage = function(e){ if(b.ws !== ws) return; b.rx = Date.now(); try { mqData(b, new Uint8Array(e.data)); } catch(x){} };
+    ws.onerror = ws.onclose = function(){ if(b.ws === ws) mqDrop(b, '끊김'); };
+    b.ct = setTimeout(function(){ if(b.ws === ws && !b.ok) mqDrop(b, '응답 없음'); }, 12000);
+  }
+  function mqData(b, d){
+    var nb = new Uint8Array(b.buf.length + d.length); nb.set(b.buf, 0); nb.set(d, b.buf.length); b.buf = nb;
+    while(b.ws && b.buf.length >= 2){
+      var mult = 1, len = 0, i = 1, c;
+      do { if(i >= b.buf.length) return; c = b.buf[i++]; len += (c & 127) * mult; mult *= 128; } while((c & 128) && i < 5);
+      if(b.buf.length < i + len) return;
+      var h = b.buf[0], body = b.buf.slice(i, i + len); b.buf = b.buf.slice(i + len);
+      mqPacket(b, h, body);
+    }
+  }
+  function mqPacket(b, h, body){
+    var type = h >> 4;
+    if(type === 2){
+      if(body[1] !== 0){ mqDrop(b, '접속 거부'); return; }
+      mqSend(b, mqPkt(0x82, [0, 1].concat(mqStr(SY.topic), [0])));
+    } else if(type === 9){
+      if(body[2] === 0x80){ mqDrop(b, '구독 거부'); return; }
+      b.ok = true; b.retry = 0; b.st = '연결됨'; clearTimeout(b.ct); syPaint();
+      clearInterval(b.pi); b.pi = setInterval(function(){ mqPing(b); }, 30000);
+      setTimeout(function(){ syHeal(b); }, 2000);
+    } else if(type === 3){
+      var tl = (body[0] << 8) | body[1], q = (h >> 1) & 3, off = 2 + tl + (q ? 2 : 0);
+      if(q === 1) mqSend(b, new Uint8Array([0x40, 2, body[2 + tl], body[3 + tl]]));
+      var pl = body.slice(off);
+      if(pl.length > 1) syRecv(b, pl.slice(1), pl[0], h & 1);
+    }
+  }
+  function mqPing(b){
+    if(!b.ws) return;
+    if(Date.now() - b.rx > 75000){ mqDrop(b, '응답 없음'); return; }
+    mqSend(b, new Uint8Array([0xC0, 0]));
+  }
+  /* 서버에 보관된 상태가 지금 상태보다 오래됐으면 지금 상태로 바꿔 둠 (다른 서버로 받은 것도 전달) */
+  function syHeal(b){
+    if(!b.ok || !SY.raw || !SY.cur.h || SY.rawFor !== SY.cur.h + '|' + SY.cur.i) return;
+    if(b.seenH >= SY.cur.h || b.healH >= SY.cur.h) return;
+    if(mqPub(b, SY.raw, 2)) b.healH = SY.cur.h;
+  }
+  function syRecv(b, u, kind, ret){
+    var g = SY.gen, at = Date.now();
+    if(kind !== 1 && kind !== 2) return;
+    SY.q = SY.q.then(function(){ return syDec(u); }).then(function(m){
+      if(g !== SY.gen || !m || typeof m.h !== 'number' || typeof m.i !== 'string') return;
+      if(m.h > b.seenH) b.seenH = m.h;
+      var dv = m.i.split('.')[0];
+      /* 막 보낸 원본(보관본·전달본 아님)으로 그 기기와의 시계 차이를 잼 */
+      if(kind === 1 && !ret && typeof m.w === 'number' && dv !== SY.dev){
+        var smp = at - m.w;
+        if(Math.abs(smp) < 600000){
+          var a = SY.offS[dv] || (SY.offS[dv] = []); a.push(smp); if(a.length > 6) a.shift();
+          var o = Math.min.apply(null, a);
+          if(typeof SY.off[dv] !== 'number' || Math.abs(SY.off[dv] - o) > 100){ SY.off[dv] = o; store('ct.syoff', SY.off); }
+        }
+      }
+      if(m.h > SY.hlc){ SY.hlc = m.h; store('ct.syhlc', SY.hlc); }
+      /* 켠 직후 처음 받은 최신 상태는 (전에 받은 것과 같아도) 화면에 맞춰 둠: 꺼져 있던 동안 이 기기 화면이 달라졌을 수 있음 */
+      var same = m.h === SY.cur.h && m.i === SY.cur.i;
+      if(syNewer(m, SY.cur) || (same && SY.fresh)){
+        SY.fresh = false;
+        SY.cur = { h:m.h, i:m.i }; SY.raw = u; SY.rawFor = m.h + '|' + m.i; syKeep();
+        if(m.i !== SY.id){ syncIn(m); SY.lastRx = syClock(); }
+        syPaint();
+        SYB.forEach(function(o){ if(o !== b) setTimeout(function(){ syHeal(o); }, 1500); });
+      } else if(syNewer(SY.cur, m)) syHeal(b);
+    }).catch(function(){});
+  }
   function syncOut(p){
     if(!SY || !SY.code) return;
     var k = keyOf(p);
-    if(SY.applying){ SY.lastKey = k; return; }
-    if(k === SY.lastKey) return; SY.lastKey = k;
-    var msg = { i:SY.id, ts:Date.now(), s:p, text:curText, total:total, sus:sustain };
-    var body = JSON.stringify(msg);
-    function viaImg(why){
-      try { var im = new Image(); im.onload = im.onerror = function(){ SY.st = '연결됨 · 보냄(우회) ' + syClock(); syPaint(); };
-        im.src = syBase() + '/publish?message=' + encodeURIComponent(body) + '&_=' + Date.now(); } catch(e){ syPaint('보내지 못했어요 · ' + why); }
-    }
-    try { fetch(syBase(), { method:'POST', body:body }).then(function(r){ if(!r.ok){ viaImg('서버 응답 ' + r.status); return null; } return r.json(); }).then(function(j){ if(j && j.time){ syStamp(j.time); SY.ids[j.id] = 1; SY.st = '연결됨 · 보냄 ' + syClock(); syPaint(); } }).catch(function(er){ viaImg(er && er.message ? er.message : '연결 실패'); }); } catch(e){ viaImg(String(e)); }
+    if(SY.applying || autoTick || SY.boot){ SY.lastKey = k; return; }
+    if(k === SY.lastKey) return; SY.lastKey = k; SY.fresh = false;
+    SY.hlc = Math.max(SY.hlc + 1, Date.now()); store('ct.syhlc', SY.hlc);
+    var msg = { v:1, i:SY.id, h:SY.hlc, w:Date.now(), s:p, text:curText, total:total, sus:sustain };
+    SY.cur = { h:msg.h, i:msg.i }; store('ct.sycur', SY.cur);
+    if(!SY.key){ SY.pend = msg; return; }
+    var g = SY.gen;
+    syEnc(msg).then(function(raw){
+      if(g !== SY.gen || SY.cur.h !== msg.h || SY.cur.i !== msg.i) return;
+      SY.raw = raw; SY.rawFor = msg.h + '|' + msg.i; syKeep();
+      var n = 0; SYB.forEach(function(b){ if(mqPub(b, raw, 1)){ b.healH = msg.h; n++; } });
+      SY.lastTx = syClock() + (n ? '' : ' (서버에 연결되면 보냄)'); syPaint();
+    }).catch(function(){});
   }
   function syncIn(msg){
-    if(!msg || msg.i === SY.id) return;
+    if(!msg) return;
     SY.applying = true;
     try {
       if(typeof msg.sus === 'boolean' && msg.sus !== sustain) setSustain(msg.sus);
-      if(msg.s){ over = null; stop(); clearAlert(); document.body.classList.remove('done','over'); applyRun(msg.s); }
+      var off = SY.off[String(msg.i).split('.')[0]];
+      if(msg.s && typeof off === 'number' && Math.abs(off) >= 1000){
+        msg = JSON.parse(JSON.stringify(msg)); var q = msg.s;
+        if(typeof q.endAt === 'number') q.endAt += off;
+        if(typeof q.targetAt === 'number') q.targetAt += off;
+        if(q.over && typeof q.over.t0 === 'number') q.over.t0 += off;
+      }
+      if(msg.s && sySame(msg.s, runPayload())){ /* 이미 같은 상태 (울리는 알림 등은 그대로 둠) */ }
+      else if(msg.s){ over = null; stop(); clearAlert(); document.body.classList.remove('done','over'); applyRun(msg.s); }
       else { over = null; stop(); clearAlert(); document.body.classList.remove('done','over'); if(msg.text) apply(msg.text, false); else draw(); }
       SY.lastKey = keyOf(runPayload());
     } catch(e){}
     SY.applying = false;
   }
+  function syOkN(){ var n = 0; SYB.forEach(function(b){ if(b.ok) n++; }); return n; }
+  function syNote(t){ SY.note = t; SY.noteUntil = Date.now() + 20000; syPaint(); }
   function syPaint(extra){
     var on = !!SY.code;
     $('sync').textContent = on ? '🔗 기기 연동 켜짐' : '🔗 기기 연동 꺼짐';
-    $('scode').value = SY.code; $('scode').readOnly = on; $('sstat').textContent = extra || (on ? SY.st : '');
+    $('scode').value = SY.code; $('scode').readOnly = on;
     $('syon').textContent = on ? '연동 끄기' : '연동 켜기';
+    var s = '';
+    if(on){
+      if(SY.err) s = SY.err;
+      else {
+        var n = syOkN(), tried = SYB.every(function(b){ return b.retry > 0; });
+        s = n ? '연결됨 (서버 ' + n + '/' + SYB.length + ')' : (tried ? '서버에 연결하지 못했어요 (자동으로 다시 시도 중)' : '서버에 연결하는 중…');
+        if(SY.lastTx) s += ' · 보냄 ' + SY.lastTx;
+        if(SY.lastRx) s += ' · 받음 ' + SY.lastRx;
+      }
+      if(SY.note && Date.now() < SY.noteUntil) s = SY.note;
+    }
+    $('sstat').textContent = extra || s;
   }
-  function syHandle(d){
-    if(!d || d.event !== 'message' || SY.ids[d.id] || d.time < SY.srv) return false;
-    SY.ids[d.id] = 1; syStamp(d.time);
-    var m = null; try { m = JSON.parse(d.message); } catch(x){}
-    if(!m || m.i === SY.id) return false;
-    syncIn(m); SY.st = '연결됨 · 받음 ' + syClock(); syPaint(); return true;
-  }
-  function syCatch(){
-    if(!SY.code) return;
-    try {
-      fetch(syBase() + '/json?poll=1&since=12h').then(function(r){ return r.text(); }).then(function(t){
-        var arr = [];
-        t.split('\n').forEach(function(l){ if(!l) return; try { var d = JSON.parse(l); if(d.event === 'message' && !SY.ids[d.id] && d.time >= SY.srv) arr.push(d); } catch(x){} });
-        arr.forEach(function(d, i){ if(i < arr.length - 1){ SY.ids[d.id] = 1; syStamp(d.time); } });
-        if(arr.length) syHandle(arr[arr.length - 1]);
-      }).catch(function(){});
-    } catch(e){}
-  }
-  function syCheck(){
-    if(!SY.code) return;
-    if(!SY.es || SY.es.readyState === 2) syStart(); else syCatch();
-  }
-  setInterval(syCheck, 20000);
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden) syCheck(); });
-  window.addEventListener('online', syCheck); window.addEventListener('focus', syCheck);
-  function syStop(){ try { if(SY.es){ SY.es.close(); SY.es = null; } } catch(e){} SY.st = ''; }
+  function syStop(){ SY.gen++; SYB.forEach(mqKill); SY.key = null; SY.topic = ''; }
   function syStart(){
-    syStop(); if(!SY.code || typeof EventSource === 'undefined') return;
-    SY.st = '연결 중…'; syPaint();
-    try {
-      var es = new EventSource(syBase() + '/sse?since=latest'); SY.es = es;
-      es.onopen = function(){ SY.st = '연결됨'; syPaint(); syCatch(); };
-      es.onerror = function(){ SY.st = '연결이 끊겼어요 (자동으로 다시 시도 중)'; syPaint(); };
-      es.onmessage = function(e){
-        try { syHandle(JSON.parse(e.data)); } catch(x){}
-      };
-    } catch(e){ SY.st = '이 기기에선 안 돼요'; syPaint(); }
+    syStop(); if(!SY.code){ syPaint(); return; }
+    var g = SY.gen, sub = window.crypto && crypto.subtle;
+    if(!sub){ SY.err = '이 기기에서는 연동을 쓸 수 없어요 (암호화 미지원)'; syPaint(); return; }
+    SY.err = '';
+    Promise.all([
+      sub.digest('SHA-256', TE.encode('ctimer-key|' + SY.code)).then(function(d){ return sub.importKey('raw', d, { name:'AES-GCM' }, false, ['encrypt', 'decrypt']); }),
+      sub.digest('SHA-256', TE.encode('ctimer-topic|' + SY.code))
+    ]).then(function(r){
+      if(g !== SY.gen) return;
+      SY.key = r[0]; SY.topic = 'ctimer/' + syHex(r[1]).slice(0, 32);
+      var pm = SY.pend; SY.pend = null;
+      function go(){ if(g !== SY.gen) return; SYB.forEach(function(b){ b.retry = 0; mqOpen(b); }); syPaint(); }
+      if(pm && pm.h === SY.cur.h && pm.i === SY.cur.i) syEnc(pm).then(function(raw){ if(g === SY.gen){ SY.raw = raw; SY.rawFor = pm.h + '|' + pm.i; syKeep(); } go(); }, go);
+      else go();
+    }).catch(function(){ if(g === SY.gen){ SY.err = '연동 준비에 실패했어요'; syPaint(); } });
   }
+  /* 화면이 다시 켜지거나 인터넷이 돌아오면 바로 다시 연결·확인 */
+  function syWake(){
+    if(!SY.code || !SY.topic) return;
+    var t0 = Date.now();
+    SYB.forEach(function(b){
+      if(!b.ws){ b.retry = 0; mqOpen(b); return; }
+      if(!b.ok) return;
+      mqSend(b, new Uint8Array([0xC0, 0]));
+      setTimeout(function(){ if(b.ok && b.ws && b.rx < t0) mqDrop(b, '응답 없음'); }, 7000);
+    });
+  }
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) syWake(); });
+  window.addEventListener('online', syWake); window.addEventListener('focus', syWake);
   function syNewCode(){
     var a = new Uint8Array(12), s = '';
     try { crypto.getRandomValues(a); } catch(e){ for(var i=0;i<12;i++) a[i] = Math.floor(Math.random()*256); }
@@ -1192,8 +1355,9 @@
   function syApplyCode(v){
     v = String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     if(v && v.length < 8){ syPaint('코드는 8자 이상이어야 해요'); return; }
-    SY.code = v; store('ct.sync', v); SY.lastKey = ''; SY.lastTs = 0; SY.ids = {}; SY.srv = Math.floor(Date.now()/1000) - 2; store('ct.synsrv', SY.srv);
-    if(v){ syStart(); var p0 = runPayload(); if(p0) syncOut(p0); else SY.lastKey = keyOf(null); } else { syStop(); }
+    syStop();
+    SY.code = v; store('ct.sync', v); SY.cur = { h:0, i:'' }; SY.raw = null; SY.rawFor = ''; SY.pend = null; syKeep(); SY.lastRx = SY.lastTx = ''; SY.note = '';
+    if(v){ var p0 = runPayload(); SY.lastKey = ''; if(p0) syncOut(p0); else SY.lastKey = keyOf(null); syStart(); }
     syPaint();
   }
   $('sync').onclick = function(){ document.body.classList.toggle('sy-open'); if(!SY.code && document.body.classList.contains('sy-open')) $('scode').value = ''; };
@@ -1205,18 +1369,17 @@
     syArm = 0; $('synew').textContent = '새 코드'; syApplyCode(syNewCode());
   };
   $('sychk').onclick = function(){
-    var o = $('sstat'); if(!SY.code){ o.textContent = '먼저 연동을 켜세요'; return; }
-    var es = SY.es ? ['연결 중','열림','닫힘'][SY.es.readyState] : '없음', out = ['실시간 연결: ' + es];
-    function show(){ o.textContent = out.join(' · '); }
-    function tryIt(name, fn){ return fn().then(function(r){ out.push(name + ' ' + (r === true ? '성공' : r)); show(); }).catch(function(er){ out.push(name + ' 실패(' + (er && er.message ? er.message : er) + ')'); show(); }); }
-    o.textContent = '점검 중…';
-    var u = syBase();
-    tryIt('POST', function(){ return fetch(u, { method:'POST', body:'chk-post' }).then(function(r){ return r.ok ? true : r.text().then(function(t){ return '응답' + r.status + ' ' + String(t).slice(0,90); }); }); })
-    .then(function(){ return tryIt('GET', function(){ return fetch(u + '/publish?message=chk-get').then(function(r){ return r.ok ? true : r.text().then(function(t){ return '응답' + r.status + ' ' + String(t).slice(0,90); }); }); }); })
-    .then(function(){ return tryIt('전송확인', function(){ return fetch(u + '/json?poll=1&since=12h').then(function(r){ return r.text(); }).then(function(t){ var n = 0; t.split('\n').forEach(function(l){ if(l) n++; }); return '서버 메시지 ' + n + '개'; }); }); });
+    if(!SY.code){ syNote('먼저 연동을 켜세요'); return; }
+    syWake(); syNote('점검 중…');
+    setTimeout(function(){
+      var cl = []; for(var dv in SY.off){ if(typeof SY.off[dv] === 'number' && Math.abs(SY.off[dv]) >= 1000) cl.push((SY.off[dv] > 0 ? '+' : '') + (SY.off[dv]/1000).toFixed(1) + '초'); }
+      syNote(SYB.map(function(b){ return b.n + ' ' + (b.ok ? '연결됨' : b.st); }).join(' · ') + (SY.lastTx ? ' · 보냄 ' + SY.lastTx : '') + (SY.lastRx ? ' · 받음 ' + SY.lastRx : '') + (cl.length ? ' · 다른 기기 시계 차이 ' + cl.join(', ') + ' (보정함)' : ''));
+    }, 5000);
   };
-  $('sycopy').onclick = function(){ try { $('scode').select(); navigator.clipboard.writeText($('scode').value); $('sstat').textContent = '복사했어요'; } catch(e){} };
+  $('sycopy').onclick = function(){ try { $('scode').select(); navigator.clipboard.writeText($('scode').value); syNote('복사했어요'); } catch(e){} };
   $('scode').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(!SY.code) syApplyCode($('scode').value); } e.stopPropagation(); });
+  /* 앱을 켤 때 화면을 준비하면서 바뀌는 상태는 보내지 않음 (다른 기기 타이머를 덮어쓰지 않도록) */
+  setTimeout(function(){ SY.boot = false; SY.lastKey = keyOf(runPayload()); }, 0);
   if(SY.code) syStart();
   syPaint();
   sendState();
