@@ -360,7 +360,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v31', APP_DATE = '12/17 11:00';
+  var APP_VERSION = 'v32', APP_DATE = '12/17 11:05';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -1121,7 +1121,7 @@
     if(SY.applying){ SY.lastKey = k; return; }
     if(k === SY.lastKey) return; SY.lastKey = k;
     var msg = { i:SY.id, ts:Date.now(), s:p, text:curText, total:total, sus:sustain };
-    try { fetch(syBase(), { method:'POST', body:JSON.stringify(msg) }).then(function(r){ if(!r.ok){ syPaint('보내지 못했어요 (' + r.status + ')'); return null; } return r.json(); }).then(function(j){ if(j && j.time){ syStamp(j.time); SY.ids[j.id] = 1; SY.st = '연결됨 · 보냄 ' + syClock(); syPaint(); } }).catch(function(){ syPaint('보내지 못했어요 (인터넷 확인)'); }); } catch(e){}
+    try { fetch(syBase(), { method:'POST', body:JSON.stringify(msg) }).then(function(r){ if(!r.ok){ return r.text().then(function(t){ syPaint('보내지 못했어요 · 서버 응답 ' + r.status + ' ' + String(t).slice(0,60)); return null; }); } return r.json(); }).then(function(j){ if(j && j.time){ syStamp(j.time); SY.ids[j.id] = 1; SY.st = '연결됨 · 보냄 ' + syClock(); syPaint(); } }).catch(function(er){ syPaint('보내지 못했어요 · ' + (er && er.message ? er.message : '연결 실패')); }); } catch(e){ syPaint('보내지 못했어요 · ' + e); }
   }
   function syncIn(msg){
     if(!msg || msg.i === SY.id) return;
