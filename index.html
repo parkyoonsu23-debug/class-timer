@@ -360,7 +360,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v30', APP_DATE = '12/15 20:40';
+  var APP_VERSION = 'v31', APP_DATE = '12/17 11:00';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -1107,7 +1107,9 @@
   if(WV.end > Date.now()){ WV.iv = setInterval(wvTick, 500); document.body.classList.add('wave-open'); } else if(WV.end){ WV.end = 0; store('ct.wave', 0); }
   wvPaint();
   /* ---------- 기기 연동 (폰·PC 타이머를 같은 코드로 연결) ---------- */
-  var SY = { code:load('ct.sync', ''), es:null, id:Math.random().toString(36).slice(2,10), lastKey:'', lastTs:0, applying:false, st:'' };
+  var SY = { code:load('ct.sync', ''), es:null, id:Math.random().toString(36).slice(2,10), lastKey:'', lastTs:0, applying:false, st:'', srv:load('ct.synsrv', 0), ids:{}, at:'' };
+  function syStamp(t){ if(t > SY.srv){ SY.srv = t; store('ct.synsrv', t); } }
+  function syClock(){ var d = new Date(); return d.getHours() + ':' + ('0'+d.getMinutes()).slice(-2) + ':' + ('0'+d.getSeconds()).slice(-2); }
   function syBase(){ return 'https://ntfy.sh/ctimer-' + SY.code; }
   function keyOf(p){
     if(!p) return 'clear|' + curText + '|' + total;
@@ -1119,11 +1121,11 @@
     if(SY.applying){ SY.lastKey = k; return; }
     if(k === SY.lastKey) return; SY.lastKey = k;
     var msg = { i:SY.id, ts:Date.now(), s:p, text:curText, total:total, sus:sustain };
-    try { fetch(syBase(), { method:'POST', body:JSON.stringify(msg) }).catch(function(){ syPaint('보내지 못했어요'); }); } catch(e){}
+    try { fetch(syBase(), { method:'POST', body:JSON.stringify(msg) }).then(function(r){ if(!r.ok){ syPaint('보내지 못했어요 (' + r.status + ')'); return null; } return r.json(); }).then(function(j){ if(j && j.time){ syStamp(j.time); SY.ids[j.id] = 1; SY.st = '연결됨 · 보냄 ' + syClock(); syPaint(); } }).catch(function(){ syPaint('보내지 못했어요 (인터넷 확인)'); }); } catch(e){}
   }
   function syncIn(msg){
-    if(!msg || msg.i === SY.id || !(msg.ts > SY.lastTs)) return;
-    SY.lastTs = msg.ts; SY.applying = true;
+    if(!msg || msg.i === SY.id) return;
+    SY.applying = true;
     try {
       if(typeof msg.sus === 'boolean' && msg.sus !== sustain) setSustain(msg.sus);
       if(msg.s){ over = null; stop(); clearAlert(); document.body.classList.remove('done','over'); applyRun(msg.s); }
@@ -1138,16 +1140,41 @@
     $('scode').value = SY.code; $('scode').readOnly = on; $('sstat').textContent = extra || (on ? SY.st : '');
     $('syon').textContent = on ? '연동 끄기' : '연동 켜기';
   }
+  function syHandle(d){
+    if(!d || d.event !== 'message' || SY.ids[d.id] || d.time < SY.srv) return false;
+    SY.ids[d.id] = 1; syStamp(d.time);
+    var m = null; try { m = JSON.parse(d.message); } catch(x){}
+    if(!m || m.i === SY.id) return false;
+    syncIn(m); SY.st = '연결됨 · 받음 ' + syClock(); syPaint(); return true;
+  }
+  function syCatch(){
+    if(!SY.code) return;
+    try {
+      fetch(syBase() + '/json?poll=1&since=12h').then(function(r){ return r.text(); }).then(function(t){
+        var arr = [];
+        t.split('\n').forEach(function(l){ if(!l) return; try { var d = JSON.parse(l); if(d.event === 'message' && !SY.ids[d.id] && d.time >= SY.srv) arr.push(d); } catch(x){} });
+        arr.forEach(function(d, i){ if(i < arr.length - 1){ SY.ids[d.id] = 1; syStamp(d.time); } });
+        if(arr.length) syHandle(arr[arr.length - 1]);
+      }).catch(function(){});
+    } catch(e){}
+  }
+  function syCheck(){
+    if(!SY.code) return;
+    if(!SY.es || SY.es.readyState === 2) syStart(); else syCatch();
+  }
+  setInterval(syCheck, 20000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) syCheck(); });
+  window.addEventListener('online', syCheck); window.addEventListener('focus', syCheck);
   function syStop(){ try { if(SY.es){ SY.es.close(); SY.es = null; } } catch(e){} SY.st = ''; }
   function syStart(){
     syStop(); if(!SY.code || typeof EventSource === 'undefined') return;
     SY.st = '연결 중…'; syPaint();
     try {
       var es = new EventSource(syBase() + '/sse?since=latest'); SY.es = es;
-      es.onopen = function(){ SY.st = '연결됨'; syPaint(); };
+      es.onopen = function(){ SY.st = '연결됨'; syPaint(); syCatch(); };
       es.onerror = function(){ SY.st = '연결이 끊겼어요 (자동으로 다시 시도 중)'; syPaint(); };
       es.onmessage = function(e){
-        try { var d = JSON.parse(e.data); if(d.event && d.event !== 'message') return; syncIn(JSON.parse(d.message)); } catch(x){}
+        try { syHandle(JSON.parse(e.data)); } catch(x){}
       };
     } catch(e){ SY.st = '이 기기에선 안 돼요'; syPaint(); }
   }
@@ -1160,7 +1187,7 @@
   function syApplyCode(v){
     v = String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     if(v && v.length < 8){ syPaint('코드는 8자 이상이어야 해요'); return; }
-    SY.code = v; store('ct.sync', v); SY.lastKey = ''; SY.lastTs = 0;
+    SY.code = v; store('ct.sync', v); SY.lastKey = ''; SY.lastTs = 0; SY.ids = {}; SY.srv = Math.floor(Date.now()/1000) - 2; store('ct.synsrv', SY.srv);
     if(v){ syStart(); var p0 = runPayload(); if(p0) syncOut(p0); else SY.lastKey = keyOf(null); } else { syStop(); }
     syPaint();
   }
