@@ -243,6 +243,7 @@
     <button id="sus">♾ 지속 모드 꺼짐</button>
     <button id="dark">⚫ 검정 화면</button>
     <button id="darkL">⚫ 검정 화면 (가로)</button>
+    <button id="wdgb">🧩 홈 화면 위젯</button>
     <button id="help">❓ 사용 가이드</button>
   </div>
   <div class="ver" id="ver"></div>
@@ -329,6 +330,14 @@
       <li>남은 시간은 화면 왼쪽 위의 파란 표시에 보임. 누르면 입력칸이 열리고 닫히며, <b>취소</b>로 중간에 멈출 수 있음</li>
       <li>끝나면 알림음·진동과 함께 "파도가 지나갔어요"가 뜸 (누르면 사라짐). 새로고침하거나 앱을 다시 열어도 이어서 진행됨. 다른 기기와 연동되지 않고 이 기기에서만 동작함</li>
     </ul>
+    <h3 id="gwdg">홈 화면 위젯</h3>
+    <ul>
+      <li class="nonv">위젯은 안드로이드용 <b>수업 타이머 앱</b>을 따로 설치해야 쓸 수 있음: <a href="class-timer-widget.apk" download>앱 내려받기</a>. 내려받은 파일을 열고, "출처를 알 수 없는 앱" 허용을 물으면 허용</li>
+      <li class="nonv">새로 설치한 앱에는 저장한 시간과 연동 코드가 비어 있으므로 다시 입력해야 함</li>
+      <li>홈 화면 빈 곳을 길게 누르기 → 위젯 → 수업 타이머를 끌어다 놓으면 됨. 크기도 조절됨</li>
+      <li>위젯에 남은 시간이 표시되고, <b>시작·일시정지</b>, <b>초기화</b>, <b>🌊</b>(욕구 파도타기 시작, 진행 중이면 처음부터 다시) 버튼을 앱을 열지 않고 쓸 수 있음. 시간을 누르면 앱이 열림</li>
+      <li>기기 연동을 켰다면 위젯에서 누른 것도 PC에 반영됨. PC에서 누른 것은 앱이 켜져 있거나 타이머가 돌아가는 동안 위젯에 바로 반영되고, 그 밖에는 위젯 버튼을 누르거나 앱을 열 때 반영됨</li>
+    </ul>
     <h3>기기 연동 (폰 ↔ PC)</h3>
     <ul>
       <li>"🔗 기기 연동"을 누르고 <b>연동 켜기</b>를 누르면 연동 코드가 만들어짐. 다른 기기에서도 같은 코드를 입력하고 연동을 켜면, 한쪽에서 시작·일시정지·초기화·시간 변경을 할 때 다른 쪽에도 바로 반영됨 (양방향)</li>
@@ -362,11 +371,11 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v38', APP_DATE = '12/18 15:30';
+  var APP_VERSION = 'v39', APP_DATE = '12/24 17:40';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
-  var ipc = null;
+  var ipc = null, NV = window.CTNative || null; /* NV: 안드로이드 위젯 앱 안에서 열렸을 때만 있음 */
   try { ipc = require('electron').ipcRenderer; document.body.classList.add('desk'); } catch(e){}
 
   function load(k, d){ try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }
@@ -454,6 +463,7 @@
     var p = runPayload();
     if(!p){ try { localStorage.removeItem('ct.run'); } catch(e){} } else store('ct.run', p);
     if(typeof syncOut === 'function') syncOut(p);
+    if(NV) nvPush();
   }
   function isRest(n){ return /휴식|쉬는|쉼|break|rest/i.test(n || ''); }
   function draw(){
@@ -628,8 +638,8 @@
     t = setInterval(tick, 200); lockOn(); sendState(); tick(); pipArm();
   }
   var wl = null;
-  function lockOn(){ try { if(navigator.wakeLock && !wl) navigator.wakeLock.request('screen').then(function(l){ wl = l; l.addEventListener('release', function(){ wl = null; }); }).catch(function(){}); } catch(e){} }
-  function lockOff(){ try { if(wl && !dark){ wl.release(); wl = null; } } catch(e){} }
+  function lockOn(){ if(NV){ NV.keep(true); return; } try { if(navigator.wakeLock && !wl) navigator.wakeLock.request('screen').then(function(l){ wl = l; l.addEventListener('release', function(){ wl = null; }); }).catch(function(){}); } catch(e){} }
+  function lockOff(){ if(NV){ if(!dark) NV.keep(false); return; } try { if(wl && !dark){ wl.release(); wl = null; } } catch(e){} }
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && t) lockOn(); ntfLast = ''; ntfUpdate(); });
   function pause(){ stop(); targetAt = null; targetHM = null; draw(); }
   function toggle(){ if(t) pause(); else run(); }
@@ -662,7 +672,7 @@
       over = { base:base, el:Math.max(0,(Date.now()-endAt)/1000), t0:endAt }; sendState();
     } else { stop(); B.add('done'); }
     if(!quiet){
-      ntfEnd();
+      ntfEnd(); if(NV) NV.alarm();
       B.add('blink');
       var n = 0; (function r(){ alarmRound(); if(++n < 4) alertTO.push(setTimeout(r, 2600)); })();
       blinkTO = setTimeout(function(){ B.remove('blink'); }, 12000);
@@ -805,7 +815,7 @@
     petMode = v;
     document.body.classList.toggle('pet', v !== 'off');
     document.body.classList.toggle('pfull', v === 'full');
-    store('ct.pet', v);
+    store('ct.pet', v); if(NV) nvPush();
     $('pet').textContent = v === 'face' ? '🐱 춘봉이 얼굴' : v === 'full' ? '🐱 춘봉이 전신' : '🐱 춘봉이 꺼짐';
   }
   $('pet').onclick = function(){ setPet(petMode === 'off' ? 'face' : petMode === 'face' ? 'full' : 'off'); };
@@ -815,6 +825,7 @@
   function setSound(v){ sound = v; store('ct.sound', v); $('snd').textContent = sound ? '🔔 알림음 켜짐' : '🔕 알림음 꺼짐'; sendState(); }
   $('full').onclick = function(){
     document.body.classList.toggle('full');
+    if(NV){ NV.full(document.body.classList.contains('full'), false); return; }
     try {
       if(document.fullscreenElement) document.exitFullscreen();
       else if(document.body.classList.contains('full')) document.documentElement.requestFullscreen().catch(function(){});
@@ -891,6 +902,7 @@
   var dark = false, lastTap = 0, tapTO = null, darkAt = 0;
   function setDark(on, land){
     dark = on; document.body.classList.toggle('dark', on); document.body.classList.toggle('land', !!(on && land));
+    if(NV){ if(on) lockOn(); else if(!t) lockOff(); NV.full(on, !!(on && land)); return; }
     if(on){
       lockOn();
       if(!ipc){ try { document.documentElement.requestFullscreen().then(function(){ if(land && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){}); }).catch(function(){}); } catch(e){} }
@@ -919,6 +931,7 @@
   function openGuide(){ document.body.classList.add('showguide'); }
   function closeGuide(){ document.body.classList.remove('showguide'); store('ct.seen', true); }
   $('help').onclick = openGuide;
+  $('wdgb').onclick = function(){ openGuide(); $('gwdg').scrollIntoView(); };
   $('gx').onclick = closeGuide;
   document.addEventListener('keydown', function(e){
     if(e.key === 'F1'){ e.preventDefault(); if(ipc) ipc.send('guide'); else openGuide(); }
@@ -991,7 +1004,7 @@
 
   /* 작은 창(PIP): 시계를 캔버스에 그려 영상으로 만들고, 영상을 작은 창으로 띄움 */
   var pip = { on:false, cv:null, cx:null, busy:false, iv:null }, pipVid = $('pipVid'), pipBtn = $('pip');
-  function pipCan(){ return !!(document.pictureInPictureEnabled && typeof pipVid.requestPictureInPicture === 'function' && typeof HTMLCanvasElement !== 'undefined' && HTMLCanvasElement.prototype.captureStream); }
+  function pipCan(){ return !!(!NV && document.pictureInPictureEnabled && typeof pipVid.requestPictureInPicture === 'function' && typeof HTMLCanvasElement !== 'undefined' && HTMLCanvasElement.prototype.captureStream); }
   function pipEnsure(){
     try { document.fonts.load('108px Jua', '0123456789:초과종료단계까지'); } catch(e){}
     if(!pip.cv){ pip.cv = document.createElement('canvas'); pip.cv.width = 360; pip.cv.height = 360; pip.cx = pip.cv.getContext('2d'); }
@@ -1088,6 +1101,7 @@
   }
   function wvPaint(){
     wvNtf(); if(typeof ntfUpdate === 'function') ntfUpdate();
+    if(NV) nvPush();
     var on = WV.end > Date.now(), B = document.body.classList;
     B.toggle('wave-on', on);
     $('wchip').hidden = !on && !$('wchip').classList.contains('done');
@@ -1398,6 +1412,63 @@
   if(SY.code) syStart();
   syPaint();
   sendState();
+  /* ---------- 안드로이드 위젯 앱(APK)과 주고받기: 상태를 위젯에 알리고, 위젯 버튼을 받음 ---------- */
+  var nvLast = '', nvBeat = 0, nvCold = true, nvQ = [], nvOkAt = 0;
+  function nvPush(){
+    if(!NV) return;
+    try {
+      var o = {}, B = document.body.classList;
+      if(over){ o.s = t ? 'over' : 'overpause'; o.up = Math.round(over.t0 - over.base*1000); if(!t) o.left = Math.floor(over.base + over.el); o.name = '지속 모드'; }
+      else {
+        o.s = t ? 'run' : B.contains('done') ? 'done' : (left > 0 && left < total) || (seq && seq.i > 0) ? 'pause' : 'idle';
+        if(t) o.end = Math.round(endAt); else o.left = Math.max(0, Math.ceil(left));
+        o.name = targetHM ? pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지' : seq ? (seq.steps[seq.i].name || '단계') + ' · ' + (seq.i+1) + '/' + seq.steps.length : '';
+        o.rest = !!(seq && isRest(seq.steps[seq.i].name));
+      }
+      o.wave = (typeof WV !== 'undefined' && WV && WV.end > Date.now()) ? WV.end : 0;
+      o.wmin = (typeof WV !== 'undefined' && WV) ? WV.min : 15;
+      o.pet = petMode !== 'off';
+      var j = JSON.stringify(o); if(j === nvLast) return; nvLast = j; NV.state(j);
+    } catch(e){}
+  }
+  /* 앱이 잠들었다 깨어나면 연동 연결이 끊겨 있을 수 있으므로 새로 연결하고, 최신 상태를 받은 뒤 버튼을 처리 */
+  function nvAlive(){ var n = Date.now(); if(nvBeat && n - nvBeat > 30000){ nvCold = true; nvOkAt = 0; if(SY.code) syStart(); } nvBeat = n; }
+  function nvPoll(){
+    if(!nvQ.length) return;
+    var n = Date.now();
+    if(SY.code && nvCold){
+      if(!nvOkAt && syOkN()) nvOkAt = n;
+      if(!((nvOkAt && n - nvOkAt >= 800) || n - nvQ[0].at >= 4000)) return;
+      nvCold = false;
+    }
+    nvQ.splice(0).forEach(function(q){ nvRun(q.c); });
+  }
+  function nvRun(c){
+    clearAlert();
+    if(c === 'start'){ if(!t) run(); } else if(c === 'pause'){ if(t) pause(); } else if(c === 'reset') resetAll();
+    nvLast = ''; nvPush();
+  }
+  if(NV){
+    window.ctNative = {
+      tick:function(){ nvAlive(); if(t) tick(); if(WV.end) wvTick(); nvPoll(); },
+      cmd:function(c){
+        nvAlive();
+        if(c === 'wave' || c === 'wavecancel'){ if(c === 'wave') wvStart(); else wvCancel(); nvLast = ''; nvPush(); return; }
+        if(c === 'quiet'){ clearAlert(); return; }
+        nvQ.push({ c:c, at:Date.now() }); nvPoll();
+      },
+      back:function(){
+        if(document.body.classList.contains('showguide')){ closeGuide(); return true; }
+        if(dark){ setDark(false); return true; }
+        if(document.body.classList.contains('full')){ $('full').onclick(); return true; }
+        return false;
+      }
+    };
+    setInterval(function(){ nvAlive(); nvPoll(); }, 1000);
+    $('ntf').hidden = true; $('wdgb').hidden = true;
+    document.querySelectorAll('.nonv').forEach(function(e){ e.hidden = true; });
+    nvPush(); NV.ready();
+  }
   if(!load('ct.seen', false)) openGuide();
   if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
