@@ -23,13 +23,15 @@
   body.edit .chip .del { display:inline; }
   body.edit .chip { border-style:dashed; }
 
-  .dial { position:relative; width:min(88%,calc(100vh - 345px)); min-width:90px; aspect-ratio:1; margin:0 auto 14px; }
+  .dial { position:relative; width:min(88%,calc(100vh - var(--etc,345px))); min-width:90px; aspect-ratio:1; margin:0 auto 14px; }
   svg { width:100%; height:100%; transform:rotate(-90deg); }
   .fillc { fill:rgba(255,255,255,.88); stroke:none; transition:fill .3s; }
   body.done .fillc { fill:#d93025; }
   body.done .track { stroke:transparent; }
   .track { fill:none; stroke:var(--track); stroke-width:10; }
   .bar { fill:none; stroke:var(--accent); stroke-width:10; stroke-linecap:round; transition:stroke-dashoffset .25s linear; }
+  .seg { display:none; fill:none; stroke:#35a85c; stroke-width:10; stroke-linecap:round; transition:stroke-dashoffset .25s linear,stroke-dasharray .25s linear; }
+  body.tk-seg .seg { display:inline; }
   body.done .bar { stroke:#8f0f08; }
   body.warn .bar { stroke:#9c0d07; }
   body.warn .tm { color:#9c0d07; font-weight:500; }
@@ -54,6 +56,10 @@
   .wchip.done { background:#1a73e8; color:#fff; animation:wpulse 1s ease-in-out infinite; }
   @keyframes wpulse { 50% { opacity:.55; } }
   body.dark .wchip { background:#111; color:#4a7ac8; border-color:#222; }
+  .undo { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); white-space:nowrap; z-index:7; display:flex; align-items:center; gap:12px; background:#3a1f1d; color:#fff; border-radius:999px; padding:7px 7px 7px 18px; font-size:15px; box-shadow:0 4px 16px rgba(60,20,15,.4); }
+  .undo[hidden] { display:none; }
+  .undo span { max-width:52vw; overflow:hidden; text-overflow:ellipsis; }
+  .undo button { border:0; border-radius:999px; background:#fff; color:#d93025; padding:10px 16px; font-size:15px; cursor:pointer; }
   body.desk.wave-open .hint { display:none; }
   .syncrow { display:none !important; }
   body.sy-open .syncrow { display:flex !important; }
@@ -70,19 +76,45 @@
   @keyframes pulse { 50% { opacity:.55; } }
   @keyframes blink { 0% { opacity:1; } 100% { opacity:.25; } }
 
-  .time { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:clamp(28px,calc(min(100vw,100vh - 345px)*.2),200px); cursor:pointer; white-space:nowrap; }
+  .time { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:clamp(28px,calc(min(100vw,100vh - var(--etc,345px))*.2),200px); cursor:pointer; white-space:nowrap; }
   .tm i { display:inline-block; font-style:normal; text-align:center; }
   .tm .d { width:.62em; }
   .tm .c { width:.32em; }
   .tm { font-weight:300; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .tm.long { font-size:.74em; }
   .pimg { display:none; width:1.48em; height:1.48em; margin-top:.1em; border-radius:50%; object-fit:cover; border:.04em solid #fff; box-shadow:0 .03em .1em rgba(60,20,15,.35); pointer-events:none; -webkit-user-drag:none; }
   body.pet:not(.dark) .pimg { display:block; }
   body.pet:not(.dark) .tm { font-size:.8em; }
+  body.pet:not(.dark) .tm.long { font-size:.6em; }
     body.pet.over .pimg, body.pet.done .pimg { animation:bob .5s ease-in-out infinite alternate; }
   @keyframes bob { to { transform:translateY(-.06em); } }
   .sub { font-size:.22em; opacity:.75; margin-top:.15em; max-width:80%; overflow:hidden; text-overflow:ellipsis; }
   .sub:empty { display:none; }
   body.done .time { color:#fff; }
+  /* 할 일: 총 시간 안에서 따로 재는 작은 타이머 (초록색) */
+  .nums i { display:inline-block; font-style:normal; text-align:center; }
+  .nums .d { width:.62em; }
+  .nums .c { width:.32em; }
+  .tkt { display:none; align-items:baseline; justify-content:center; gap:.3em; max-width:72%; margin-top:.08em; font-size:max(14px,.4em); line-height:1.15; color:#1b7a3d; }
+  body.tk-on .tkt { display:flex; }
+  .tkt .n { font-size:.72em; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .tkt b, .tk b { font-weight:400; white-space:nowrap; }
+  body.done .tkt { color:#fff; }
+  body.tk-ring .tkt, body.tk-ring .tk.fin { animation:blink .6s steps(2,jump-none) infinite; }
+  body.tk-on.pet:not(.dark) .pimg { width:1.06em; height:1.06em; }
+  body.tk-on.pet:not(.dark) .sub:not(:empty) ~ .pimg { width:.84em; height:.84em; }
+  .custom2.tkadd input { flex:1 1 80px; width:auto; max-width:none; }
+  #tkgo { min-width:110px; background:#eaf7ee; border-color:#bfe3ca; color:#1b7a3d; }
+  .tk { display:flex; align-items:center; gap:6px; margin-top:6px; padding:4px 4px 4px 12px; border:1.5px solid var(--track); border-radius:12px; background:#fff; font-size:15px; text-align:left; }
+  .tk.run, .tk.held { background:#e9f6ed; border-color:#a5d6b5; }
+  .tk.fin { background:#1b7a3d; border-color:#1b7a3d; color:#fff; }
+  .tk .n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tk b { font-size:18px; color:#1b7a3d; }
+  .tk.fin b { font-size:15px; color:#fff; }
+  .tk button { border:1.5px solid var(--track); background:#fff; color:var(--ink); border-radius:9px; padding:8px 10px; font-size:14px; cursor:pointer; white-space:nowrap; }
+  .tkbox { display:flow-root; }
+  .tkbox .ttp { margin-top:6px; }
+  body.done .tkbox .custom2, body.done .tkbox .ttp { color:#fff; }
 
   .row { display:flex; gap:10px; }
   .btn { flex:1; border:0; border-radius:16px; padding:14px; font-size:18px; cursor:pointer; white-space:nowrap; background:#f9d9d6; color:var(--ink); }
@@ -96,6 +128,9 @@
   .custom2 label input { width:auto; flex:0 0 auto; margin:0; accent-color:#d93025; }
   .custom2 input { flex:0 0 auto; width:120px; }
   .custom input.bad { border-color:#d93025; background:#fff0ef; }
+  body.desk .tkadd { margin-top:4px; }
+  body.desk .tks { max-height:98px; overflow-y:auto; }
+  body.desk.tk-has .hint { display:none; }
   .tools { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:center; }
   .tools button { white-space:nowrap; background:none; border:0; color:#8a4a45; cursor:pointer; font-size:14px; }
   .ver { margin-top:8px; font-size:11px; color:#b38a86; letter-spacing:.02em; }
@@ -127,7 +162,7 @@
 
   /* 검정 화면 모드 */
   body.dark { background:#000; padding:0; }
-  body.dark .ver, body.dark .presets, body.dark .row, body.dark .custom, body.dark .custom2, body.dark .tools, body.dark .hint, body.dark .sub, body.dark .x, body.dark .guide, body.dark .frame { display:none !important; }
+  body.dark .ver, body.dark .presets, body.dark .row, body.dark .custom, body.dark .custom2, body.dark .tkbox, body.dark .tools, body.dark .hint, body.dark .sub, body.dark .x, body.dark .guide, body.dark .frame { display:none !important; }
   body.dark.showguide .guide { display:flex !important; }
   body.dark .app { background:#000 !important; box-shadow:none !important; border-radius:0; padding:0; justify-content:center; }
   body.dark .dial { width:min(92vw,88dvh) !important; min-width:0 !important; margin:0 auto; }
@@ -138,6 +173,10 @@
   body.dark .tm { color:#f2f2f2; }
   body.dark.warn .tm { color:#ff6a5e; }
   body.dark .time { font-size:calc(min(92vw,88dvh)*.22); }
+  body.dark .tm.long { font-size:.8em; }
+  body.dark .seg { stroke:#3fbf6c; }
+  body.dark .tkt { color:#5fd08a; font-size:max(14px,.34em); }
+  body.dark.done .tkt { color:#fff; }
   body.dark.over .bar { stroke:#ff5a4d; }
   body.dark.over .tm { color:#ff6a5e; }
   body.dark.done { background:#d93025; }
@@ -162,36 +201,40 @@
   body:not(.desk) .chip { padding:9px 15px; font-size:15px; }
   body:not(.desk) .custom input { font-size:16px; }
   body:not(.desk) .custom button { padding:10px 12px; }
+  body:not(.desk) .tk button { padding:10px 11px; }
   .d { display:none; } body.desk h3.d, body.desk ul.d { display:block; }
   .w { display:none; } body:not(.desk) h3.w, body:not(.desk) ul.w { display:block; }
   @media (max-width:360px), (max-height:430px) {
     body.desk { padding:6px; }
-    body.desk .ver, body.desk .presets, body.desk .row, body.desk .custom, body.desk .custom2, body.desk .tools, body.desk .hint, body.desk .guide { display:none !important; }
+    body.desk .ver, body.desk .presets, body.desk .row, body.desk .custom, body.desk .custom2, body.desk .tkbox, body.desk .tools, body.desk .hint, body.desk .guide, body.desk .undo { display:none !important; }
     body.desk .app { padding:6px; background:transparent !important; box-shadow:none !important; }
     body.desk .dial { width:min(100%,calc(100vh - 24px)); min-width:0; margin:0 auto; }
     body.desk .time { font-size:calc(min(100vw,100vh)*.2); }
-    body.desk .bar, body.desk .track { stroke-width:8; }
+    body.desk .bar, body.desk .track, body.desk .seg { stroke-width:8; }
   }
   @media (max-width:120px), (max-height:120px) {
     body.desk { padding:3px; }
     body.desk .app { padding:2px; }
     body.desk .x { display:none !important; }
     body.desk .dial { width:min(100%,calc(100vh - 12px)); min-width:0; margin:0 auto; }
-    body.desk .sub { display:none; }
-    body.desk .bar, body.desk .track { stroke-width:9; }
+    body.desk .sub, body.desk .tkt { display:none; }
+    body.desk .bar, body.desk .track, body.desk .seg { stroke-width:9; }
   }
   /* 춘봉이 전신 모드: 누끼 춘봉이 가슴 위에 원형 타이머 */
   .cat { display:none; }
-  body.pfull:not(.dark) .dial { container-type:inline-size; aspect-ratio:282/422 !important; width:min(88%,calc((100vh - 345px)*282/422)) !important; min-width:0 !important; height:auto; }
+  body.pfull:not(.dark) .dial { container-type:inline-size; aspect-ratio:282/422 !important; width:min(88%,calc((100vh - var(--etc,345px))*282/422)) !important; min-width:0 !important; height:auto; }
   body.pfull:not(.dark):not(.desk) .dial { width:min(88%,calc((100dvh - 345px)*282/422)) !important; }
   body.pfull:not(.dark) .cat { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; -webkit-user-drag:none; filter:drop-shadow(0 .5cqw 1.2cqw rgba(60,20,15,.4)); }
   body.pfull:not(.dark) .dial > svg { position:absolute; width:40%; height:auto; aspect-ratio:1; left:30%; top:calc(62.1% - 20% * 282 / 422); z-index:1; overflow:visible; }
-  body.pfull:not(.dark) .track, body.pfull:not(.dark) .bar { stroke-width:11 !important; }
+  body.pfull:not(.dark) .track, body.pfull:not(.dark) .bar, body.pfull:not(.dark) .seg { stroke-width:11 !important; }
   body.pfull:not(.dark) .fillc { fill:rgba(255,255,255,.93); }
   body.pfull:not(.dark).done .fillc { fill:#d93025; }
   body.pfull:not(.dark) .time { inset:auto; width:40%; height:auto; aspect-ratio:1; left:30%; top:calc(62.1% - 20% * 282 / 422); z-index:2; font-size:8cqw !important; color:#b3130b; }
   body.pfull:not(.dark).done .time { color:#fff; }
   body.pfull:not(.dark) .tm { font-size:1em; font-weight:700; }
+  body.pfull:not(.dark) .tm.long { font-size:.8em; }
+  body.pfull:not(.dark) .tkt { font-size:.68em; margin-top:0; }
+  body.pfull:not(.dark) .tkt .n { display:none; }
   body.pfull:not(.dark) .pimg { display:none !important; }
   body.pfull:not(.dark) .sub { position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:.5em; font-size:.5em; max-width:none; width:max-content; opacity:1; color:#b3130b; font-weight:700; text-shadow:0 0 .2em #fff,0 0 .2em #fff,0 0 .3em #fff; }
   body.pfull:not(.dark).over .sub { color:#7a0c06; }
@@ -210,24 +253,30 @@
 <button class="x" id="x" title="닫기">✕</button>
 <video id="pipVid" muted playsinline style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
 <div class="wchip" id="wchip" hidden>🌊 <b id="wt" style="font-weight:700">15:00</b></div>
+<div class="undo" id="undo" role="status" hidden><span id="undot"></span><button id="undob">되돌리기</button></div>
 <div class="app">
   <div class="presets" id="presets"></div>
   <div class="dial">
     <img class="cat" src="chunbong_full.png" alt="" draggable="false">
-    <svg viewBox="0 0 120 120"><circle class="fillc" cx="60" cy="60" r="52"/><circle class="track" cx="60" cy="60" r="54"/><circle class="bar" id="bar" cx="60" cy="60" r="54"/></svg>
-    <div class="time" id="time"><div class="tm" id="tm">10:00</div><div class="sub" id="sub"></div><img class="pimg" src="chunbong.png" alt="춘봉이"></div>
+    <svg viewBox="0 0 120 120"><circle class="fillc" cx="60" cy="60" r="52"/><circle class="track" cx="60" cy="60" r="54"/><circle class="bar" id="bar" cx="60" cy="60" r="54"/><circle class="seg" id="seg" cx="60" cy="60" r="54"/></svg>
+    <div class="time" id="time"><div class="tm" id="tm">10:00</div><div class="sub" id="sub"></div><div class="tkt" id="tkt"><span class="n" id="tktn"></span><b class="nums" id="tktb"></b></div><img class="pimg" src="chunbong.png" alt="춘봉이"></div>
   </div>
   <div class="row">
     <button class="btn main" id="go">시작</button>
     <button class="btn" id="reset">초기화</button>
   </div>
+  <div class="tkbox" id="tkbox">
+    <div class="custom custom2 tkadd"><span>할 일</span><input id="tkn" type="text" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="예: 메일 15" title="총 시간 안에서 따로 잴 할 일"><button id="tk10">10분</button><button id="tk20">20분</button><button id="tkgo" hidden></button></div>
+    <div class="tks" id="tks"></div>
+    <div class="ttp" id="tkm"></div>
+  </div>
   <div class="custom">
-    <input id="inp" type="text" value="10" placeholder="10 · 1:30 · 활동 10, 정리 2" spellcheck="false">
+    <input id="inp" type="text" enterkeyhint="go" value="10" placeholder="10 · 1:30 · 활동 10, 정리 2" spellcheck="false">
     <button id="set">설정</button>
     <button id="save">저장</button>
     <button id="edit">편집</button>
   </div>
-  <div class="custom custom2"><span>특정 시각까지</span><input id="tt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 1630"><label title="그 시각까지 집중·휴식을 자동으로 나눠서 반복"><input type="checkbox" id="pomo">포모도로</label><button id="ttgo">시작</button><button id="ttrest" class="restbtn" title="휴식(파란색)부터 시작하고, 이어서 집중·휴식을 반복">☕ 휴식부터</button><span id="ttp" class="ttp"></span></div>
+  <div class="custom custom2"><span>특정 시각까지</span><input id="tt" type="text" enterkeyhint="go" inputmode="numeric" autocomplete="off" placeholder="예: 1630"><label title="그 시각까지 집중·휴식을 자동으로 나눠서 반복"><input type="checkbox" id="pomo">포모도로</label><button id="ttgo">시작</button><button id="ttrest" class="restbtn" title="휴식(파란색)부터 시작하고, 이어서 집중·휴식을 반복">☕ 휴식부터</button><span id="ttp" class="ttp"></span></div>
   <div class="custom custom2 pomorow"><span>집중</span><input id="pf" type="number" min="1" max="120" value="25"><span>휴식</span><input id="pb" type="number" min="1" max="60" value="5"><span>긴 휴식</span><input id="pl" type="number" min="0" max="90" value="15"><span>분</span><label title="끄면 마지막이 집중으로 끝남"><input type="checkbox" id="pe" checked>마지막 휴식</label></div>
   <div class="waverow" id="waverow"><span>🌊 욕구 파도타기</span><input id="wmin" type="number" min="1" max="60" value="15"><span>분</span><button id="wgo">시작</button><button id="wx" hidden>취소</button></div>
   <div class="custom custom2 syncrow"><span>연동 코드</span><input id="scode" type="text" autocomplete="off" spellcheck="false" placeholder="내가 정한 코드 (영문·숫자 8자 이상)"><button id="syon">연동 켜기</button><button id="synew">새 코드</button><button id="sycopy">복사</button><button id="sychk">점검</button><span id="sstat" class="ttp" style="flex-basis:100%"></span></div>
@@ -256,19 +305,20 @@
     <ul>
       <li>시계를 클릭하면 시작·일시정지 (스페이스바는 실수 방지를 위해 동작하지 않음)</li>
       <li><b>초기화</b>는 처음 설정한 시간으로 되돌림</li>
+      <li>진행 중에 시간 버튼·설정·초기화를 잘못 눌렀으면 화면 아래에 10초 동안 뜨는 <b>되돌리기</b>를 누르면 됨 (그동안 흐른 시간까지 반영해 이어짐). 할 일의 <b>완료</b>도 마찬가지</li>
     </ul>
     <h3>시간 정하기</h3>
     <ul>
       <li>위쪽 버튼을 누르면 해당 시간으로 맞춰짐 (시작은 시계 클릭)</li>
       <li><b>원형 바(테두리)를 시계 방향으로 돌리듯 드래그</b>하면 분 단위로 늘어나고, 반대로 돌리면 줄어듦 (한 바퀴 = 60분, 최대 180분). 드래그는 타이머가 멈춰 있을 때만 되고, 타이머가 돌아가는 중이거나 지속 모드의 스톱워치 구간에서는 움직이지 않음.</li>
-      <li>입력칸: <code>7</code> = 7분, <code>1:30</code> = 1분 30초, <code>45초</code> = 45초 → <code>Enter</code>는 바로 시작, <b>설정</b>은 시간만 맞춤</li>
+      <li>입력칸: <code>7</code> = 7분, <code>1:30</code> = 1분 30초, <code>45초</code> = 45초, <code>1분 30초</code>, <code>1시간 30분</code> → <code>Enter</code>는 바로 시작, <b>설정</b>은 시간만 맞춤</li>
       <li>창을 클릭한 뒤 숫자 키를 누르고 <code>Enter</code>를 치면 바로 시작 (<code>Esc</code>는 취소)</li>
     </ul>
     <h3>특정 시각까지</h3>
     <ul>
       <li>"특정 시각까지" 칸에 시각을 입력하고 <b>시작</b>(또는 Enter)을 누르면, 지금부터 그 시각까지 남은 시간으로 자동 설정되어 바로 시작 (예: 10:12에 11:00을 입력하면 48분 타이머). 시각은 1630, 16:30, 4시 30분, 오후 4시 반, 430처럼 간단히 써도 되고, 오전·오후를 안 쓰면 앞으로 가장 가까운 시각으로 읽음. 0~6시(새벽)는 이미 지났으면 다음날 새벽으로 읽음 (예: 밤 10시에 0130 → 내일 새벽 1:30). 입력 아래에 읽은 결과가 표시됨</li>
       <li><b>포모도로</b>에 체크하면 나오는 칸에서 <b>☕ 휴식부터</b> 버튼을 누르면 휴식(파란색)으로 먼저 시작하고 이어서 집중·휴식을 반복함. 집중·휴식·긴 휴식(4번째 휴식, 0이면 없음) 분을 원하는 비율로 정할 수 있고(기본 25·5·15), 시작하면 그 시각까지 남은 시간을 그 비율에 가장 가깝게 자동으로 나눠서 순서대로 진행. 휴식 단계는 타이머가 파란색. 마지막은 기본으로 휴식으로 끝나며("마지막 휴식" 체크를 끄면 집중으로 끝나고, 타이머가 돌아가는 중에 바꿔도 지금 시각부터 다시 나눠서 바로 반영됨) 정확히 그 시각에 맞춰 종료. 만들어진 순서는 입력칸에 표시되어 그대로 저장도 가능</li>
-      <li>입력칸에 직접 써도 됨: <code>14:30까지</code>, <code>@14:30</code>, <code>오후 2시 30분까지</code> + <code>Enter</code></li>
+      <li>입력칸에 직접 써도 됨: <code>14:30까지</code>, <code>@14:30</code>, <code>오후 2시 30분까지</code> + <code>Enter</code> (<code>2시 30분</code>처럼 '시'를 쓰면 '까지'는 빼도 됨)</li>
       <li><b>저장</b>하면 프리셋 버튼이 되고, 누를 때마다 그 시점 기준으로 다시 계산됨. 이미 지난 시각은 설정되지 않음 (새벽 0~6시 제외)</li>
       <li>일시정지하거나 분을 조절하면 일반 타이머로 바뀜</li>
     </ul>
@@ -277,6 +327,16 @@
       <li>입력칸에 <code>활동 10, 정리 2, 발표 5</code>처럼 쉼표로 이어 쓰고 <code>Enter</code></li>
       <li>단계가 끝나면 짧은 알림음과 함께 다음 단계가 자동 시작되고, 시계 아래에 현재 단계가 표시됨</li>
       <li>이름은 생략 가능: <code>10, 2:30, 5</code></li>
+    </ul>
+    <h3>할 일 (총 시간 안에서 따로 재기)</h3>
+    <ul>
+      <li>큰 숫자는 <b>총 시간</b>으로 계속 두고, 그 안에서 생기는 일을 따로 잼. 할 일 줄의 <b>10분</b>·<b>20분</b>을 누르면 바로 시작되고, 총 시간은 바뀌지 않음</li>
+      <li>이름을 붙이려면 칸에 <code>메일</code>처럼 쓰고 10분·20분을 누름. <code>메일 15</code>처럼 시간까지 쓰면 단추가 <b>15분 시작</b>으로 바뀜 (<code>Enter</code>도 됨). <code>메일 10, 채점 20</code>처럼 쉼표로 이어 쓰면 첫 번째부터 시작하고 나머지는 목록에서 기다림</li>
+      <li>시계 안의 초록 글자가 할 일의 남은 시간이고, 원형 바의 초록 부분은 총 시간에서 그 일이 차지하는 만큼임</li>
+      <li>한 번에 하나만 흐름. 다른 할 일을 시작하면 하던 일은 남은 시간 그대로 멈춰 있고, <b>계속</b>을 누르면 이어짐</li>
+      <li>할 일 시간이 끝나면 짧은 소리가 세 번 나고 총 시간은 그대로 감. 더 필요하면 <b>+5분</b>, 마쳤으면 <b>완료</b>. 다음 할 일을 시작하면 끝난 것은 저절로 빠짐</li>
+      <li>총 시간을 일시정지하면 할 일도 함께 멈추고, 계속하면 함께 이어짐. 총 시간을 바꾸거나 초기화해도 할 일은 그대로 남음</li>
+      <li>목록 아래에는 할 일을 다 했을 때 총 시간이 얼마나 남는지, 또는 모자라는지 표시됨</li>
     </ul>
     <h3>시간 저장·삭제</h3>
     <ul>
@@ -356,7 +416,7 @@
     <h3>알림</h3>
     <ul>
       <li>남은 시간 1분 이하: 진한 빨간색 / 10초 이하: 원이 깜빡임</li>
-      <li>종료: 시계가 깜빡이고 알림음이 4번 울림 (앱에서는 창이 다른 창 위로 올라옴). 화면을 건드리면 멈춤</li>
+      <li>종료: 시계가 깜빡이고 알림음이 4번 울림 (앱에서는 창이 다른 창 위로 올라옴). 화면을 건드리면 멈춤 (이때 시계를 눌러도 알림만 꺼지고, 한 번 더 눌러야 시작·정지됨)</li>
     </ul>
     <h3>단축키</h3>
     <ul>
@@ -371,7 +431,7 @@
   var $ = function(i){ return document.getElementById(i); };
   var DEFAULTS = ['1','3','5','10','15','30'];
   var total = 600, left = 600, t = null, endAt = 0, sound = true, ctx = null;
-  var APP_VERSION = 'v39', APP_DATE = '12/24 17:40';
+  var APP_VERSION = 'v40', APP_DATE = '12/30 11:38';
   var over = null, sustain = false;
   var seq = null, targetAt = null, targetHM = null, curText = '10', buf = '', bufTO = null, alertTO = [], blinkTO = null;
   var presets = DEFAULTS.slice();
@@ -386,9 +446,12 @@
   /* ---------- 입력 해석 ---------- */
   function parseTime(str){
     str = String(str).trim(); var m, sec = null;
-    if((m = str.match(/^(\d+):(\d{1,2})$/))) sec = (+m[1])*60 + (+m[2]);
+    if((m = str.match(/^(\d+):(\d{1,2}):(\d{1,2})$/))) sec = (+m[1])*3600 + (+m[2])*60 + (+m[3]);
+    else if((m = str.match(/^(\d+):(\d{1,2})$/))) sec = (+m[1])*60 + (+m[2]);
     else if((m = str.match(/^(\d+(?:\.\d+)?)\s*(?:분|m|min)?$/i))) sec = Math.round(parseFloat(m[1])*60);
     else if((m = str.match(/^(\d+)\s*(?:초|s|sec)$/i))) sec = +m[1];
+    else if((m = str.match(/^(\d+)\s*분\s*(\d{1,2})\s*초?$/))) sec = (+m[1])*60 + (+m[2]);
+    else if((m = str.match(/^(\d+(?:\.\d+)?)\s*시간(?:\s*(\d{1,2})\s*(?:분|$))?(?:\s*(\d{1,2})\s*초)?$/))) sec = Math.round(parseFloat(m[1])*3600) + (+m[2]||0)*60 + (+m[3]||0);
     if(sec === null || sec < 1 || sec > 180*60) return null;
     return sec;
   }
@@ -397,9 +460,11 @@
     if(!parts.length) return null;
     var steps = [];
     for(var i=0;i<parts.length;i++){
-      var m = parts[i].match(/^(.*?)\s*(\d+(?::\d{1,2})?(?:\.\d+)?(?:\s*(?:분|초))?)$/);
+      var m = parts[i].match(/^(.*?)(\s*)(\d+(?:\.\d+)?\s*시간(?:\s*\d{1,2}\s*분?)?(?:\s*\d{1,2}\s*초)?|\d+\s*분\s*\d{1,2}\s*초?|\d+(?::\d{1,2}){1,2}|\d+(?:\.\d+)?(?:\s*(?:분|초))?)$/);
       if(!m) return null;
-      var sec = parseTime(m[2]); if(sec === null) return null;
+      /* 이름 자리에 시간이 들어가면(예: "5분 5분") 뒤 시간만으로 잘못 시작하지 않게 읽지 않음 */
+      if(/^(?:오전|오후)?\s*\d+(?:\.\d+)?\s*(?:시간|시|분|초)$/.test(m[1]) || (!m[2] && /\d[:.]$/.test(m[1]))) return null;
+      var sec = parseTime(m[3]); if(sec === null) return null;
       steps.push({ name:m[1].trim(), sec:sec });
     }
     return steps;
@@ -429,6 +494,7 @@
   function parseTarget(str){
     str = String(str).trim(); var m = str.match(/^[@~]\s*(.+)$/), body = null;
     if(m) body = m[1]; else { m = str.match(/^(.+?)\s*까지$/); if(m) body = m[1]; }
+    if(body === null && /^(?:(?:오전|오후)\s*)?\d{1,2}\s*시(?:\s*(?:\d{1,2}\s*분?|반))?$/.test(str)) body = str; /* "11시 40분"처럼 시각만 써도 그 시각까지 */
     if(body === null) return null;
     return parseClock(body);
   }
@@ -450,9 +516,10 @@
 
   /* ---------- 화면 ---------- */
   var tmLast = '';
+  function digits(str){ return str.split('').map(function(ch){ return '<i class="' + (ch === ':' ? 'c' : 'd') + '">' + ch + '</i>'; }).join(''); }
   function showTm(str){
     if(str === tmLast) return; tmLast = str;
-    $('tm').innerHTML = str.split('').map(function(ch){ return '<i class="' + (ch === ':' ? 'c' : 'd') + '">' + ch + '</i>'; }).join('');
+    $('tm').innerHTML = digits(str); $('tm').classList.toggle('long', str.length > 5); /* 1시간이 넘으면 숫자가 원형 바와 겹치지 않게 줄임 */
   }
   function runPayload(){
     var active = !!t || !!over || (left > 0 && left < total) || (seq && seq.i > 0);
@@ -467,7 +534,7 @@
   }
   function isRest(n){ return /휴식|쉬는|쉼|break|rest/i.test(n || ''); }
   function draw(){
-    saveRun(); ntfUpdate();
+    saveRun(); ntfUpdate(); tkPaint();
     if(over){
       var oe = over.el, sh = Math.floor(over.base + oe), B0 = document.body.classList;
       showTm(buf ? buf + '_' : fmt(sh));
@@ -493,10 +560,10 @@
     $('go').textContent = t ? '일시정지' : (left<=0 ? '다시' : (left<total ? '계속' : '시작'));
   }
   /* 알림창(상단바)에 남은 시간 표시: 앱을 벗어나 있을 때 갱신 */
-  var ntfOn = load('ct.ntf', false), ntfLast = '', ntfShown = false, ntfAt = 0;
+  var ntfOn = load('ct.ntf', false), ntfLast = '', ntfShown = false, ntfAt = 0, ntfTO = null;
   function swReg(){ return ('serviceWorker' in navigator) ? navigator.serviceWorker.ready : Promise.reject(); }
   function ntfClose(){
-    ntfLast = ''; if(!ntfShown) return; ntfShown = false;
+    clearTimeout(ntfTO); ntfLast = ''; if(!ntfShown) return; ntfShown = false;
     try { swReg().then(function(r){ return r.getNotifications({ tag:'ct' }); }).then(function(l){ l.forEach(function(n){ n.close(); }); }).catch(function(){}); } catch(e){}
   }
   /* 상단바 작은 아이콘(배지)과 알림 큰 아이콘에 남은 시간을 그려 넣음 (상단바 아이콘은 안드로이드가 단색으로 표시) */
@@ -542,19 +609,23 @@
     try {
       var wOn = (typeof WV !== 'undefined') && WV.end > Date.now() && typeof Notification !== 'undefined' && Notification.permission === 'granted';
       var mOn = ntfOn && !!t && !document.body.classList.contains('done');
-      if(mOn) keepSet(true, over ? '초과 +' + fmt(Math.floor(over.el)) : fmt(Math.max(0, Math.ceil(left))), over ? '지속 모드' : targetHM ? (pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지') : seq ? (seq.steps[seq.i].name || '단계') + ' ' + (seq.i+1) + '/' + seq.steps.length : '');
+      if(mOn) keepSet(true, over ? '초과 +' + fmt(Math.floor(over.el)) : fmt(Math.max(0, Math.ceil(left))), withTask(over ? '지속 모드' : targetHM ? (pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지') : seq ? (seq.steps[seq.i].name || '단계') + ' ' + (seq.i+1) + '/' + seq.steps.length : ''));
       else if(wOn) keepSet(true, '🌊 ' + fmt(wvLeft()), '욕구 파도타기');
+      else if(ntfOn && tkCur()) keepSet(true, tkLine(), '할 일');
       else keepSet(false, '', '');
     } catch(e){}
     if(!ntfOn || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     var active = !!t || !!over || (left > 0 && left < total);
-    if(!active || document.body.classList.contains('done')){ ntfClose(); return; }
-    var main = over ? '초과 +' + fmt(Math.floor(over.el)) : fmt(Math.max(0, Math.ceil(left)));
-    var sub = over ? '지속 모드' : targetHM ? (pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지') : seq ? (seq.steps[seq.i].name || '단계') + ' ' + (seq.i+1) + '/' + seq.steps.length : '';
-    var title = (t ? '' : '⏸ ') + main + (sub ? ' · ' + sub : '');
-    var short_ = over ? '+' + Math.floor(over.el/60) : left >= 60 ? String(Math.ceil(left/60)) : String(Math.max(0, Math.ceil(left)));
-    var nw = Date.now(); if(title === ntfLast || nw - ntfAt < 1000) return; ntfLast = title; ntfAt = nw; ntfShown = true;
-    try { swReg().then(function(r){ r.showNotification(title, { tag:'ct', silent:true, requireInteraction:true, renotify:false, icon:ntfImg(short_, true), badge:ntfImg(short_, false), body:(t ? '진행 중' : '일시정지') + (sub ? ' · ' + sub : '') + ' · 수업 타이머', actions:[{ action:'toggle', title: t ? '일시정지' : '계속' }, { action:'reset', title:'초기화' }] }); }).catch(function(){ ntfLast = ''; ntfFail(); }); } catch(e){}
+    var solo = !active || document.body.classList.contains('done'), go = !!t || solo, kl = solo && tkCur() ? tkLeft(tkCur()) : left; /* solo: 총 시간 없이 할 일만 재는 중 */
+    if(solo && !tkCur()){ ntfClose(); return; }
+    var main = solo ? tkLine() : over ? '초과 +' + fmt(Math.floor(over.el)) : fmt(Math.max(0, Math.ceil(left)));
+    var sub = solo ? '' : withTask(over ? '지속 모드' : targetHM ? (pad2(targetHM.h) + ':' + pad2(targetHM.m) + '까지') : seq ? (seq.steps[seq.i].name || '단계') + ' ' + (seq.i+1) + '/' + seq.steps.length : '');
+    var title = (go ? '' : '⏸ ') + main + (sub ? ' · ' + sub : '');
+    var short_ = over && !solo ? '+' + Math.floor(over.el/60) : kl >= 60 ? String(Math.ceil(kl/60)) : String(Math.max(0, Math.ceil(kl)));
+    var nw = Date.now(); clearTimeout(ntfTO); if(title === ntfLast) return;
+    if(nw - ntfAt < 1000){ ntfTO = setTimeout(ntfUpdate, 1000 - (nw - ntfAt)); return; } /* 1초에 한 번만 갱신하되, 일시정지처럼 마지막에 바뀐 것은 놓치지 않음 */
+    ntfLast = title; ntfAt = nw; ntfShown = true;
+    try { swReg().then(function(r){ r.showNotification(title, { tag:'ct', silent:true, requireInteraction:true, renotify:false, icon:ntfImg(short_, true), badge:ntfImg(short_, false), body:(go ? '진행 중' : '일시정지') + (sub ? ' · ' + sub : '') + ' · 수업 타이머', actions:solo ? [] : [{ action:'toggle', title: t ? '일시정지' : '계속' }, { action:'reset', title:'초기화' }] }); }).catch(function(){ ntfLast = ''; ntfFail(); }); } catch(e){}
   }
   function ntfFail(){ $('ntf').textContent = '알림을 띄우지 못했어요'; setTimeout(paintNtf, 3000); }
   function ntfEnd(){
@@ -574,7 +645,7 @@
     });
   };
   if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){
-    var d = e.data || {}; if(d.type === 'toggle') toggle(); else if(d.type === 'reset') resetAll(); else if(d.type === 'wavecancel') wvCancel();
+    var d = e.data || {}; if(d.type === 'toggle') toggle(); else if(d.type === 'reset') resetUndo(); else if(d.type === 'wavecancel') wvCancel();
   });
   function renderPresets(){
     var box = $('presets'); box.innerHTML = '';
@@ -586,7 +657,7 @@
       b.onclick = function(){
         if(document.body.classList.contains('edit')){
           presets = presets.filter(function(p){ return p !== text; }); store('ct.presets', presets); renderPresets(); sendState();
-        } else apply(text, false);
+        } else undoable(function(){ apply(text, false); });
       };
       box.appendChild(b);
     });
@@ -601,8 +672,9 @@
   function stop(){ if(t){ clearInterval(t); t = null; } lockOff(); sendState(); if(typeof pipDisarm === 'function') pipDisarm(); }
   function clearAlert(){
     alertTO.forEach(clearTimeout); alertTO = []; clearTimeout(blinkTO);
-    document.body.classList.remove('blink','flash');
+    document.body.classList.remove('blink','flash'); tkQuiet();
   }
+  function flash(){ var B = document.body.classList; B.remove('flash'); void document.body.offsetWidth; B.add('flash'); setTimeout(function(){ B.remove('flash'); }, 1100); }
   var badTO = null;
   function flashBad(msg){
     $('inp').classList.add('bad'); var h = $('hint'), old = h.dataset.old || h.textContent; h.dataset.old = old; h.textContent = msg;
@@ -627,9 +699,11 @@
     if(start) run();
     return true;
   }
+  function audioOn(){ try { ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); } catch(e){} }
   function run(){
-    try { ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); } catch(e){}
+    audioOn();
     if(t) return;
+    tkFree();
     if(over){ over.t0 = Date.now() - over.el*1000; t = setInterval(tick, 200); lockOn(); sendState(); tick(); pipArm(); return; }
     clearAlert(); document.body.classList.remove('done');
     if(left <= 0){ if(seq){ seq.i = 0; total = left = seq.steps[0].sec; } else left = total; }
@@ -637,11 +711,16 @@
     else { targetAt = null; targetHM = null; endAt = Date.now() + left*1000; }
     t = setInterval(tick, 200); lockOn(); sendState(); tick(); pipArm();
   }
-  var wl = null;
-  function lockOn(){ if(NV){ NV.keep(true); return; } try { if(navigator.wakeLock && !wl) navigator.wakeLock.request('screen').then(function(l){ wl = l; l.addEventListener('release', function(){ wl = null; }); }).catch(function(){}); } catch(e){} }
-  function lockOff(){ if(NV){ if(!dark) NV.keep(false); return; } try { if(wl && !dark){ wl.release(); wl = null; } } catch(e){} }
-  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && t) lockOn(); ntfLast = ''; ntfUpdate(); });
-  function pause(){ stop(); targetAt = null; targetHM = null; draw(); }
+  /* 화면 꺼짐 방지: 요청이 겹치지 않게 하고, 받는 사이에 이미 멈췄으면 바로 풂 */
+  var wl = null, wlAsk = false;
+  function lockOn(){
+    if(NV){ NV.keep(true); return; }
+    if(!navigator.wakeLock || wl || wlAsk) return; wlAsk = true;
+    try { navigator.wakeLock.request('screen').then(function(l){ wlAsk = false; wl = l; l.addEventListener('release', function(){ if(wl === l) wl = null; }); if(!t) lockOff(); }, function(){ wlAsk = false; }); } catch(e){ wlAsk = false; }
+  }
+  function lockOff(){ if(dark || tkCur()) return; if(NV){ NV.keep(false); return; } try { if(wl){ wl.release(); wl = null; } } catch(e){} }
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && (t || tkCur())) lockOn(); ntfLast = ''; ntfUpdate(); });
+  function pause(){ stop(); targetAt = null; targetHM = null; tkHold(); draw(); }
   function toggle(){ if(t) pause(); else run(); }
   function resetAll(){
     if(seq && seq.pomo && seq.tg && applyPomo(seq.tg, false, seq.rf)) return;
@@ -650,6 +729,18 @@
     if(seq){ seq.i = 0; total = left = seq.steps[0].sec; } else left = total;
     draw();
   }
+  /* 실수로 누른 것 되돌리기: 진행 중이던 타이머가 시간 버튼·설정·초기화로 사라지면 10초 동안 되돌리기 버튼을 보여 줌.
+     돌아가던 타이머는 끝날 시각으로 기억하므로, 되돌리면 그동안 흐른 시간까지 반영되어 이어짐 */
+  var undoFn = null, undoTO = null;
+  function undoHide(){ clearTimeout(undoTO); undoFn = null; $('undo').hidden = true; }
+  function undoShow(txt, fn){ undoHide(); undoFn = fn; $('undot').textContent = txt; $('undo').hidden = false; undoTO = setTimeout(undoHide, 10000); }
+  function undoable(act){
+    var was = document.body.classList.contains('done') ? null : runPayload(), r = act();
+    if(was && !runPayload()) undoShow('진행 중이던 타이머', function(){ loadRun(was); store('ct.last', curText); });
+    return r;
+  }
+  $('undob').onclick = function(e){ e.stopPropagation(); var f = undoFn; undoHide(); if(f) f(); };
+  function resetUndo(){ undoable(resetAll); }
   function tones(list){
     if(!sound) return;
     try {
@@ -672,7 +763,7 @@
       over = { base:base, el:Math.max(0,(Date.now()-endAt)/1000), t0:endAt }; sendState();
     } else { stop(); B.add('done'); }
     if(!quiet){
-      ntfEnd(); if(NV) NV.alarm();
+      tkQuiet(); ntfEnd(); if(NV) NV.alarm();
       B.add('blink');
       var n = 0; (function r(){ alarmRound(); if(++n < 4) alertTO.push(setTimeout(r, 2600)); })();
       blinkTO = setTimeout(function(){ B.remove('blink'); }, 12000);
@@ -687,9 +778,10 @@
     left = (endAt - Date.now())/1000;
     if(left <= 0){ autoTick = true; try {
       if(seq && seq.i < seq.steps.length-1){
-        seq.i++; total = left = seq.steps[seq.i].sec; endAt = seq.pomo ? endAt + left*1000 : Date.now() + left*1000;
-        chime(); var B = document.body.classList; B.remove('flash'); void document.body.offsetWidth; B.add('flash');
-        setTimeout(function(){ B.remove('flash'); }, 1100);
+        /* 앞 단계가 원래 끝났어야 할 시각부터 이어 계산: 화면이 꺼져 멈춰 있던 동안 지나간 단계는 건너뛰어, 뒤 단계가 밀리지 않음 */
+        do { seq.i++; total = seq.steps[seq.i].sec; endAt += total*1000; left = (endAt - Date.now())/1000; } while(left <= 0 && seq.i < seq.steps.length-1);
+        if(left <= 0){ finishAll(); return; }
+        chime(); flash();
       } else { finishAll(); return; }
       draw(); return;
     } finally { autoTick = false; } }
@@ -698,11 +790,11 @@
 
   /* ---------- 버튼·입력 ---------- */
   $('go').onclick = toggle;
-  $('reset').onclick = resetAll;
-  $('set').onclick = function(){ if(!apply($('inp').value, false)) $('inp').select(); };
+  $('reset').onclick = resetUndo;
+  $('set').onclick = function(){ if(!undoable(function(){ return apply($('inp').value, false); })) $('inp').select(); };
   $('save').onclick = function(){
     var txt = $('inp').value.trim() || fmt(Math.round(total));
-    if(!parseSeq(txt)) { $('inp').select(); return; }
+    if(!parseTarget(txt) && !parseSeq(txt)) { $('inp').select(); return; }
     if(presets.indexOf(txt) < 0){ presets.push(txt); store('ct.presets', presets); renderPresets(); sendState(); }
   };
   $('edit').onclick = function(){
@@ -833,14 +925,18 @@
   };
   document.addEventListener('fullscreenchange', function(){ if(!document.fullscreenElement) document.body.classList.remove('full'); });
   $('x').onclick = function(){ window.close(); };
-  if(!ipc) $('time').onclick = function(){ if(!dark) toggle(); };
+  if(!ipc) $('time').onclick = function(){ if(!dark && !hushed()) toggle(); };
 
   document.addEventListener('keydown', function(e){ if((e.code === 'Space' || e.key === ' ') && e.target.tagName !== 'INPUT'){ e.preventDefault(); e.stopPropagation(); } }, true);
   /* 숫자 키로 바로 입력 */
   function showBuf(){ clearTimeout(bufTO); if(buf) bufTO = setTimeout(function(){ buf = ''; draw(); }, 6000); draw(); }
-  document.addEventListener('mousedown', function(){ if(alertTO.length || document.body.classList.contains('blink')) clearAlert(); }, true);
+  /* 울리는 종료 알림은 아무 데나 누르면 멈춤. 알림을 끄려고 시계를 누른 것이 시작·정지로 이어지지 않도록 기억해 둠 */
+  var hush = false;
+  function hushed(){ var h = hush; hush = false; return h; }
+  function ringing(){ var B = document.body.classList; return B.contains('blink') || B.contains('tk-ring'); }
+  document.addEventListener('pointerdown', function(){ hush = ringing(); if(hush || alertTO.length) clearAlert(); }, true);
   document.addEventListener('keydown', function(e){
-    if(alertTO.length || document.body.classList.contains('blink')) clearAlert();
+    if(alertTO.length || ringing()) clearAlert();
     if(e.target.tagName === 'INPUT') return;
     if(/^[0-9:]$/.test(e.key)){ buf += e.key; showBuf(); }
     else if(e.key === 'Backspace' && buf){ buf = buf.slice(0,-1); showBuf(); }
@@ -919,7 +1015,7 @@
     var now = Date.now();
     if(now - darkAt < 500) return;
     if(now - lastTap < 350){ clearTimeout(tapTO); lastTap = 0; setDark(false); }
-    else { lastTap = now; tapTO = setTimeout(toggle, 350); }
+    else { lastTap = now; if(!hushed()) tapTO = setTimeout(toggle, 350); }
   });
   document.addEventListener('keydown', function(e){
     if(e.target.tagName === 'INPUT') return;
@@ -943,7 +1039,7 @@
     ipc.on('cmd', function(e, c){
       if(c.type === 'apply') apply(c.text, true);
       else if(c.type === 'toggle') toggle();
-      else if(c.type === 'reset') resetAll();
+      else if(c.type === 'reset') resetUndo();
       else if(c.type === 'sound') setSound(!sound);
       else if(c.type === 'guide') openGuide();
       else if(c.type === 'dark') setDark(!dark);
@@ -960,7 +1056,7 @@
       d.moved = true; ipc.send('move', d.wx+dx, d.wy+dy, d.w, d.h);
     });
     document.addEventListener('mouseup', function(){
-      if(d && !d.moved && d.dial && !dark) toggle();
+      if(d && !d.moved && d.dial && !dark && !hushed()) toggle();
       if(d && d.moved) ipc.send('settled');
       d = null;
     });
@@ -1022,10 +1118,16 @@
     cx.lineWidth = 26; cx.lineCap = 'round';
     cx.strokeStyle = doneState ? 'rgba(255,255,255,.25)' : '#f6cdc9'; cx.beginPath(); cx.arc(c, c, R, 0, Math.PI*2); cx.stroke();
     if(frac > 0){ cx.strokeStyle = col; cx.beginPath(); cx.arc(c, c, R, -Math.PI/2, -Math.PI/2 + Math.PI*2*Math.min(1, frac)); cx.stroke(); }
+    var tk = tkTop(), kl = tkLine(), up = kl ? (sub ? 30 : 22) : 0;
+    if(tk && !tk.fin && !over && frac > 0){ cx.strokeStyle = '#35a85c'; cx.beginPath(); cx.arc(c, c, R, -Math.PI/2 + Math.PI*2*Math.max(0, (left - tkLeft(tk))/total), -Math.PI/2 + Math.PI*2*Math.min(1, frac)); cx.stroke(); }
     var FONT = '"Jua","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
     cx.fillStyle = ink; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    cx.font = '300 ' + (txt.length > 5 ? 84 : 108) + 'px ' + FONT; cx.fillText(txt, c, sub ? c - 8 : c);
-    if(sub){ cx.font = '600 28px ' + FONT; cx.globalAlpha = .75; cx.fillText(sub, c, c + 62); cx.globalAlpha = 1; }
+    var ty = (sub ? c - 8 : c) - up, fs = txt.length > 5 ? 84 : 108, room = 2*Math.sqrt(17424 - Math.pow(c - ty + fs*.36, 2)) - 10; /* 숫자가 원형 바와 겹치지 않는 폭 */
+    cx.font = '300 ' + fs + 'px ' + FONT; var tw = cx.measureText(txt.replace(/\d/g, '0')).width;
+    if(tw > room) cx.font = '300 ' + Math.floor(fs*room/tw) + 'px ' + FONT;
+    cx.fillText(txt, c, ty);
+    if(sub){ cx.font = '600 28px ' + FONT; cx.globalAlpha = .75; cx.fillText(sub, c, c + 62 - up); cx.globalAlpha = 1; }
+    if(kl){ cx.font = '400 38px ' + FONT; cx.fillStyle = doneState ? '#fff' : '#1b7a3d'; cx.fillText(kl, c, sub ? c + 74 : c + 52, 220); }
   }
   function pipPaintBtn(){ pipBtn.textContent = pip.on ? '🗗 작은 창 끄기' : '🗗 작은 창'; }
   async function pipStart(){
@@ -1058,6 +1160,150 @@
   if(pipCan()) pipBtn.hidden = false;
   pipBtn.onclick = function(){ if(pip.on) pipStop(); else pipStart(); };
 
+  /* ---------- 할 일: 총 시간(메인 타이머) 안에서 생기는 일을 따로 재는 작은 타이머 ----------
+     총 시간은 절대 건드리지 않음. 한 번에 하나만 흐르고, 나머지는 남은 시간 그대로 목록에서 기다림.
+     총 시간을 일시정지하면 함께 멈췄다가(held) 계속하면 함께 이어짐.
+     k = { id, n:이름, sec:정한 시간, left:멈춰 있을 때 남은 초, end:흐르는 중이면 끝날 시각, on:시작한 적 있음, held, fin:시간이 끝난 시각 } */
+  var TK = { h:0, l:[], iv:null, to:[], key:'', shown:'', at:0, noteTO:null, note:'' }, TK_MAX = 12, segEl = $('seg');
+  function tkClean(a, off){
+    return (Array.isArray(a) ? a : []).filter(function(x){ return x && x.id && x.sec > 0; }).slice(0, TK_MAX).map(function(x){
+      return { id:String(x.id), n:String(x.n || '').slice(0, 40), sec:+x.sec, left:Math.max(0, +x.left || 0), end:+x.end ? +x.end + (off || 0) : 0, on:!!x.on, held:!!x.held, fin:+x.fin ? +x.fin + (off || 0) : 0 };
+    });
+  }
+  function tkCur(){ for(var i=0;i<TK.l.length;i++) if(TK.l[i].end) return TK.l[i]; return null; }
+  function tkGet(id){ return TK.l.filter(function(k){ return k.id === id; })[0] || null; }
+  /* 시계 안에 보여 줄 할 일: 흐르는 것 → 총 시간과 함께 멈춘 것 → 시간이 끝난 것 */
+  function tkTop(){ return tkCur() || TK.l.filter(function(k){ return k.held; })[0] || TK.l.filter(function(k){ return k.fin; })[0] || null; }
+  function tkLeft(k){ return k.end ? Math.max(0, (k.end - Date.now())/1000) : k.left; }
+  function tkState(k){ return k.fin ? 'fin' : k.end ? 'run' : k.held ? 'held' : k.on ? 'pause' : 'wait'; }
+  function tkLine(){ var k = tkTop(); return k ? (k.n || '할 일') + ' ' + (k.fin ? '끝' : fmt(Math.ceil(tkLeft(k)))) : ''; }
+  function withTask(sub){ return [sub, tkLine()].filter(Boolean).join(' · '); }
+  /* 바뀐 것을 저장. 내가 바꾼 것만 순서 번호(h)를 올리고, 다른 기기에서 온 것이나 저절로 끝난 것은 올리지 않음 */
+  function tkSave(auto){
+    if(!auto && !(SY && SY.applying)) TK.h = Math.max(TK.h, SY ? SY.hlc : 0, Date.now() - 1) + 1;
+    store('ct.tasks', { h:TK.h, l:TK.l });
+    clearInterval(TK.iv); TK.iv = tkCur() ? setInterval(tkTick, 250) : null;
+    if(tkCur()) lockOn(); else if(!t) lockOff();
+  }
+  function tkPause(k){ if(k.end){ k.left = tkLeft(k); k.end = 0; } }
+  function tkGo(k){
+    audioOn(); tkQuiet();
+    TK.l = TK.l.filter(function(x){ return x === k || !x.fin; });
+    TK.l.forEach(function(x){ tkPause(x); x.held = false; });
+    k.on = true; k.fin = 0; k.end = Date.now() + k.left*1000; tkSave(); draw();
+  }
+  function tkHold(){ var k = tkCur(); if(k){ tkPause(k); k.held = true; tkSave(); } }
+  function tkFree(){ var k = TK.l.filter(function(x){ return x.held; })[0]; if(k){ k.held = false; k.end = Date.now() + k.left*1000; tkSave(); } }
+  function tkDone(k){
+    var i = TK.l.indexOf(k); tkQuiet(); TK.l.splice(i, 1); tkSave(); draw();
+    if(!k.fin) undoShow((k.n || '할 일') + (k.on ? ' 완료' : ' 삭제'), function(){
+      /* 그사이 시간이 다 됐으면 끝난 것으로, 다른 할 일이 흐르거나 총 시간이 다시 가고 있으면 멈춘 채로 되돌림 */
+      if(!tkEnd(k) && tkCur()) tkPause(k);
+      if(t || TK.l.some(function(x){ return x.held; })) k.held = false;
+      TK.l.splice(Math.min(i, TK.l.length), 0, k); tkSave(); draw();
+    });
+  }
+  /* 칸에 쓴 글 읽기: "메일 15", "20분 채점", "메일 10, 채점 20" */
+  function tkParse(txt){
+    var out = [], ok = true;
+    txt.split(/[,，\n]+/).map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(x){
+      var st = parseSeq(x), m;
+      if(!st && (m = x.match(/^(\d+(?:\.\d+)?\s*시간(?:\s*\d{1,2}\s*분)?|\d+(?:\.\d+)?\s*분(?:\s*\d{1,2}\s*초)?)\s+([^\d\s].*)$/))) st = parseSeq(m[2] + ' ' + m[1]);
+      if(st) out.push(st[0]); else ok = false;
+    });
+    return ok && out.length ? out : null;
+  }
+  function tkNote(msg){ TK.note = msg; clearTimeout(TK.noteTO); TK.noteTO = setTimeout(function(){ TK.note = ''; tkPaint(); }, 3500); tkPaint(); }
+  /* 시간까지 썼으면(메일 15) 10분·20분 자리에 "15분 시작"을 보여 줌: 휴대폰 자판에서 Enter를 못 찾아도 시작할 수 있게 */
+  function tkBtn(){
+    var st = tkParse($('tkn').value); $('tk10').hidden = $('tk20').hidden = !!st; $('tkgo').hidden = !st;
+    if(st) $('tkgo').textContent = short(st[0].sec) + ' 시작';
+  }
+  /* 10분·20분 버튼(min)이면 칸에 쓴 글을 이름으로, "15분 시작"이나 Enter(min 없음)면 글에서 이름과 시간을 읽어 바로 시작 */
+  function tkAdd(min){
+    var box = $('tkn'), txt = box.value.trim(), st, now = Date.now();
+    if(min){
+      if(now - TK.at < 500) return; /* 두 번 눌림 방지 */
+      st = txt.split(/[,，]+/).map(function(x){ return { name:x.trim(), sec:min*60 }; });
+      if(st.length > 1) st = st.filter(function(x){ return x.name; });
+      if(!st.length) st = [{ name:'', sec:min*60 }];
+    } else {
+      if(!txt) return;
+      st = tkParse(txt); if(!st){ tkNote('몇 분인지 함께 써 주세요 (예: 메일 15)'); return; }
+    }
+    if(TK.l.filter(function(k){ return !k.fin; }).length + st.length > TK_MAX){ tkNote('할 일은 ' + TK_MAX + '개까지 넣을 수 있어요'); return; }
+    var nw = st.map(function(x, i){ return { id:now.toString(36) + i + Math.random().toString(36).slice(2, 5), n:x.name.slice(0, 40), sec:x.sec, left:x.sec, end:0, on:false, held:false, fin:0 }; });
+    TK.at = now; TK.note = ''; box.value = ''; box.blur(); tkBtn(); TK.l = TK.l.concat(nw); tkGo(nw[0]);
+  }
+  function tkEnd(k){ if(!k.end || Date.now() < k.end) return false; k.fin = k.end; k.end = 0; k.left = 0; return true; }
+  function tkTick(quiet){
+    var k = tkCur();
+    if(k && tkEnd(k)){ tkSave(true); if(quiet !== true) tkAlert(k); }
+    tkPaint(); ntfUpdate();
+  }
+  /* 할 일 끝 알림: 총 시간 종료음과 다른 짧은 소리. 총 시간 종료 알림이 울리는 중이면 소리는 겹치지 않게 함 */
+  function tkAlert(k){
+    var n = 0; tkQuiet(); document.body.classList.add('tk-ring');
+    if(!document.body.classList.contains('blink')){ flash(); (function r(){ tones([[784,0,.18],[1047,.18,.18],[1319,.36,.4]]); if(++n < 3) TK.to.push(setTimeout(r, 1600)); })(); }
+    TK.to.push(setTimeout(tkQuiet, 8000));
+    if(ipc) ipc.send('alert');
+    try { if(navigator.vibrate) navigator.vibrate([250,120,250,120,250]); } catch(e){}
+    if(document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted'){
+      try { swReg().then(function(r){ r.showNotification('⏰ ' + (k.n || '할 일') + ' 시간 끝', { tag:'ct-task', silent:false, requireInteraction:true, renotify:true, vibrate:[250,120,250], icon:'icon-192.png', badge:'icon-192.png', body:(t ? '총 시간은 계속 가고 있어요 · ' : '') + '눌러서 열기' }); }).catch(function(){}); } catch(e){}
+    }
+  }
+  function tkQuiet(){ TK.to.forEach(clearTimeout); TK.to = []; document.body.classList.remove('tk-ring'); }
+  function tkNtfClose(){ if(typeof Notification === 'undefined' || Notification.permission !== 'granted') return; try { swReg().then(function(r){ return r.getNotifications({ tag:'ct-task' }); }).then(function(l){ l.forEach(function(n){ n.close(); }); }).catch(function(){}); } catch(e){} }
+  /* 총 시간 안에 할 일이 다 들어가는지 (총 시간이 순차·포모도로이거나 시작 전·종료 뒤면 표시하지 않음) */
+  function tkFit(){
+    var rest = 0, n = 0; TK.l.forEach(function(k){ if(!k.fin){ rest += tkLeft(k); n++; } });
+    if(!n || over || seq || !(t || left < total) || left <= 0) return null;
+    var g = Math.round(((t ? (endAt - Date.now())/1000 : left) - rest)*10)/10, m = Math.floor(Math.abs(g)/60);
+    return g >= 60 ? { s:'할 일을 다 마치면 총 시간 ' + m + '분 남음' } : g > -60 ? { s:'할 일이 총 시간에 딱 맞음' } : { s:'할 일이 총 시간보다 ' + m + '분 더 김', bad:true };
+  }
+  function tkRows(){
+    var box = $('tks'), key = JSON.stringify(TK.l.map(function(k){ return [k.id, k.n, tkState(k)]; }));
+    if(key !== TK.key){ /* 단추가 누르는 도중에 바뀌지 않도록, 구성이 달라졌을 때만 다시 만듦 */
+      TK.key = key; box.innerHTML = ''; document.body.classList.toggle('tk-has', TK.l.length > 0);
+      TK.l.forEach(function(k){
+        var id = k.id, s = tkState(k), name = k.n || short(k.sec) + ' 할 일', r = document.createElement('div'); r.className = 'tk ' + s;
+        function el(tag, cls, txt){ var e = document.createElement(tag); e.className = cls; e.textContent = txt; r.appendChild(e); return e; }
+        function bt(txt, fn){ var b = el('button', '', txt); b.setAttribute('aria-label', name + ' ' + txt); b.onclick = function(){ var x = tkGet(id); if(x) fn(x); }; }
+        el('span', 'n', name).title = name; el('b', 'nums', s === 'fin' ? '시간 끝' : '');
+        bt(s === 'run' ? '멈춤' : s === 'fin' ? '+5분' : s === 'wait' ? '시작' : '계속', function(x){ if(x.end){ tkPause(x); tkSave(); draw(); } else { if(x.fin) x.left = 300; tkGo(x); } });
+        bt(s === 'wait' ? '삭제' : '완료', tkDone);
+        box.appendChild(r);
+      });
+      tkRoom();
+    }
+    TK.l.forEach(function(k, i){ if(k.fin) return; var b = box.children[i].querySelector('b'), v = fmt(Math.ceil(tkLeft(k))); if(b.dataset.v !== v){ b.dataset.v = v; b.innerHTML = digits(v); } });
+  }
+  /* PC 앱 창은 스크롤이 없으므로, 할 일 목록 때문에 위아래가 잘리지 않게 넘치는 만큼 시계를 줄임 */
+  function tkRoom(){
+    if(!ipc) return; var st = document.documentElement.style, h = $('tkbox').offsetHeight; st.setProperty('--etc', (345 + h) + 'px'); if(!h || !TK.l.length) return;
+    var a = document.querySelector('.app'), more = $('ver').getBoundingClientRect().bottom - $('presets').getBoundingClientRect().top + 24 - a.clientHeight;
+    if(more > 0) st.setProperty('--etc', (window.innerHeight - document.querySelector('.dial').offsetHeight + more) + 'px');
+  }
+  function tkPaint(){
+    var B = document.body.classList, k = tkTop(), v = !k ? '' : k.fin ? '끝' : fmt(Math.ceil(tkLeft(k))), sh = k ? (k.n || '할 일') + '|' + v : '';
+    tkRows();
+    if(sh !== TK.shown){ TK.shown = sh; $('tktn').textContent = k ? (k.n || '할 일') : ''; if(k && k.fin) $('tktb').textContent = v; else $('tktb').innerHTML = digits(v); }
+    B.toggle('tk-on', !!k);
+    /* 원형 바에서 이 할 일이 차지하는 부분: 총 시간의 남은 부분 중 끝쪽 (총 시간이 시작 전이면 표시하지 않음) */
+    var on = !!k && !k.fin && !over && left > 0 && (!!t || left < total) && !B.contains('done'); B.toggle('tk-seg', on);
+    if(on){ var e = Math.min(1, left/total), b = Math.max(0, (left - tkLeft(k))/total); segEl.style.strokeDasharray = (C*(e - b)).toFixed(2) + ' ' + (C*2).toFixed(2); segEl.style.strokeDashoffset = (-C*b).toFixed(2); }
+    var f = TK.note ? { s:TK.note, bad:true } : tkFit(), m = $('tkm'), fs = f ? f.s : '';
+    if(m.textContent !== fs){ m.textContent = fs; tkRoom(); } m.classList.toggle('bad', !!(f && f.bad));
+  }
+  $('tk10').onclick = function(){ tkAdd(10); };
+  $('tk20').onclick = function(){ tkAdd(20); };
+  $('tkgo').onclick = function(){ tkAdd(0); };
+  $('tkn').addEventListener('input', tkBtn);
+  $('tkn').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); tkAdd(0); } e.stopPropagation(); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ tkTick(); tkNtfClose(); } });
+  if(ipc){ window.addEventListener('resize', tkRoom); try { document.fonts.ready.then(tkRoom); } catch(e){} }
+  /* 앱을 닫은 사이 끝난 것은 소리 없이 '끝'으로, 끝난 지 30분이 넘은 것은 목록에서 뺌 */
+  try { var tk0 = load('ct.tasks', null) || {}; TK.h = +tk0.h || 0; TK.l = tkClean(tk0.l).filter(function(k){ return !k.fin || Date.now() - k.fin < 1800000; }); } catch(e){}
   $('gver').textContent = APP_VERSION;
   $('ver').textContent = '버전 ' + APP_VERSION + ' · ' + APP_DATE + ' 업데이트';
   setSound(sound); setSustain(sustain); paintNtf(); setPet(load('ct.pet','face'));
@@ -1082,7 +1328,9 @@
     if(seq) total = seq.steps[seq.i].sec;
     left = (cur - now)/1000; run();
   }
+  function loadRun(r){ over = null; stop(); clearAlert(); document.body.classList.remove('done','over'); applyRun(r); }
   applyRun(savedRun);
+  if(tkCur()){ tkSave(true); tkTick(true); }
   /* ---------- 욕구 파도타기: 메인 타이머와 따로 도는 보조 타이머 (연동되지 않고 이 기기에서만 동작) ---------- */
   var WV = { end:+load('ct.wave', 0) || 0, min:+load('ct.wavemin', 15) || 15, iv:null, hideT:null };
   function wvLeft(){ return Math.max(0, Math.ceil((WV.end - Date.now())/1000)); }
@@ -1166,9 +1414,10 @@
   function syKeep(){ store('ct.sycur', SY.cur); store('ct.syraw', SY.raw ? { f:SY.rawFor, b:syB64e(SY.raw) } : null); }
   try { var syr0 = load('ct.syraw', null); if(syr0 && syr0.b){ SY.raw = syB64d(syr0.b); SY.rawFor = syr0.f || ''; } } catch(e){}
   function keyOf(p){
-    if(!p) return 'clear|' + curText + '|' + total;
+    if(!p) return 'clear|' + curText + '|' + total + (document.body.classList.contains('done') ? '|done' : ''); /* 끝난 화면과 초기화한 화면을 구분해야 종료 뒤 초기화도 전달됨 */
     return JSON.stringify([p.run, p.run ? p.endAt : p.left, p.total, p.seqI, p.text, p.pomo, p.pomoRF, p.pc, p.targetAt, p.over ? [p.over.base, p.run ? p.over.t0 : p.over.el] : null]);
   }
+  function syKey(p){ return keyOf(p) + '#' + TK.h; } /* TK.h: 할 일을 바꿀 때마다 올라가는 번호 */
   function sySame(a, b){
     if(!a || !b) return false;
     if(!!a.run !== !!b.run || a.text !== b.text || a.total !== b.total || (a.seqI||0) !== (b.seqI||0) || (a.pomo||null) !== (b.pomo||null) || !!a.pomoRF !== !!b.pomoRF || JSON.stringify(a.pc||null) !== JSON.stringify(b.pc||null) || (a.targetAt||null) !== (b.targetAt||null) || !a.over !== !b.over) return false;
@@ -1290,11 +1539,11 @@
   }
   function syncOut(p){
     if(!SY || !SY.code) return;
-    var k = keyOf(p);
+    var k = syKey(p);
     if(SY.applying || autoTick || SY.boot){ SY.lastKey = k; return; }
     if(k === SY.lastKey) return; SY.lastKey = k; SY.fresh = false;
     SY.hlc = Math.max(SY.hlc + 1, Date.now()); store('ct.syhlc', SY.hlc);
-    var msg = { v:1, i:SY.id, h:SY.hlc, w:Date.now(), s:p, text:curText, total:total, sus:sustain };
+    var msg = { v:1, i:SY.id, h:SY.hlc, w:Date.now(), s:p, text:curText, total:total, sus:sustain, dn:document.body.classList.contains('done'), tk:{ h:TK.h, l:TK.l } };
     SY.cur = { h:msg.h, i:msg.i }; store('ct.sycur', SY.cur);
     if(!SY.key){ SY.pend = msg; return; }
     var g = SY.gen;
@@ -1307,6 +1556,7 @@
   }
   function syncIn(msg){
     if(!msg) return;
+    var was = !!t, k = msg.tk && typeof msg.tk.h === 'number' ? msg.tk : null; /* k: 할 일 (이 기능이 없는 옛 버전이 보낸 것에는 없음) */
     SY.applying = true;
     try {
       if(typeof msg.sus === 'boolean' && msg.sus !== sustain) setSustain(msg.sus);
@@ -1318,11 +1568,25 @@
         if(q.over && typeof q.over.t0 === 'number') q.over.t0 += off;
       }
       if(msg.s && sySame(msg.s, runPayload())){ /* 이미 같은 상태 (울리는 알림 등은 그대로 둠) */ }
-      else if(msg.s){ over = null; stop(); clearAlert(); document.body.classList.remove('done','over'); applyRun(msg.s); }
-      else { over = null; stop(); clearAlert(); document.body.classList.remove('done','over'); if(msg.text) apply(msg.text, false); else draw(); }
-      SY.lastKey = keyOf(runPayload());
+      else if(!msg.s && k && !runPayload() && msg.dn === document.body.classList.contains('done') && msg.text === curText && msg.total === total){ /* 총 시간은 그대로이고 할 일만 바뀜 */ }
+      else if(msg.s){ undoHide(); loadRun(msg.s); }
+      else {
+        undoHide(); over = null; stop(); clearAlert(); document.body.classList.remove('done','over');
+        var tg = parseTarget(msg.text || '');
+        /* 이미 지난 시각까지의 타이머를 초기화한 것이면 다시 계산할 수 없으므로, 보낸 기기와 같은 시간으로 맞춤 */
+        if((tg && !targetInfo(tg)) || !apply(msg.text || '', false)){
+          seq = null; targetAt = null; targetHM = null; if(msg.text) $('inp').value = curText = msg.text;
+          if(msg.total > 0) total = msg.total; left = total; draw();
+        }
+      }
+      if(k && k.h > TK.h){
+        undoHide(); tkQuiet(); TK.h = k.h; TK.l = tkClean(k.l, typeof off === 'number' && Math.abs(off) >= 1000 ? off : 0);
+        tkSave(); tkTick(true); draw();
+      } else if(!k && was && !t && runPayload()){ tkHold(); draw(); } /* 옛 버전에서 총 시간을 일시정지함 → 할 일도 함께 멈춤 */
+      SY.lastKey = syKey(runPayload());
     } catch(e){}
     SY.applying = false;
+    if(k && k.h < TK.h){ SY.lastKey = ''; syncOut(runPayload()); } /* 할 일은 이 기기 것이 더 최신이면 알려 줌 */
   }
   function syOkN(){ var n = 0; SYB.forEach(function(b){ if(b.ok) n++; }); return n; }
   function syNote(t){ SY.note = t; SY.noteUntil = Date.now() + 20000; syPaint(); }
@@ -1386,7 +1650,7 @@
     if(v && v.length < 8){ syPaint('코드는 8자 이상이어야 해요'); return; }
     syStop();
     SY.code = v; store('ct.sync', v); SY.cur = { h:0, i:'' }; SY.raw = null; SY.rawFor = ''; SY.pend = null; syKeep(); SY.lastRx = SY.lastTx = ''; SY.note = '';
-    if(v){ var p0 = runPayload(); SY.lastKey = ''; if(p0) syncOut(p0); else SY.lastKey = keyOf(null); syStart(); }
+    if(v){ var p0 = runPayload(); SY.lastKey = ''; if(p0) syncOut(p0); else SY.lastKey = syKey(null); syStart(); }
     syPaint();
   }
   $('sync').onclick = function(){ document.body.classList.toggle('sy-open'); if(!SY.code && document.body.classList.contains('sy-open')) $('scode').value = ''; };
@@ -1408,7 +1672,7 @@
   $('sycopy').onclick = function(){ try { $('scode').select(); navigator.clipboard.writeText($('scode').value); syNote('복사했어요'); } catch(e){} };
   $('scode').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(!SY.code) syApplyCode($('scode').value); } e.stopPropagation(); });
   /* 앱을 켤 때 화면을 준비하면서 바뀌는 상태는 보내지 않음 (다른 기기 타이머를 덮어쓰지 않도록) */
-  setTimeout(function(){ SY.boot = false; SY.lastKey = keyOf(runPayload()); }, 0);
+  setTimeout(function(){ SY.boot = false; SY.lastKey = syKey(runPayload()); }, 0);
   if(SY.code) syStart();
   syPaint();
   sendState();
@@ -1445,12 +1709,12 @@
   }
   function nvRun(c){
     clearAlert();
-    if(c === 'start'){ if(!t) run(); } else if(c === 'pause'){ if(t) pause(); } else if(c === 'reset') resetAll();
+    if(c === 'start'){ if(!t) run(); } else if(c === 'pause'){ if(t) pause(); } else if(c === 'reset') resetUndo();
     nvLast = ''; nvPush();
   }
   if(NV){
     window.ctNative = {
-      tick:function(){ nvAlive(); if(t) tick(); if(WV.end) wvTick(); nvPoll(); },
+      tick:function(){ nvAlive(); if(t) tick(); if(WV.end) wvTick(); if(tkCur()) tkTick(); nvPoll(); },
       cmd:function(c){
         nvAlive();
         if(c === 'wave' || c === 'wavecancel'){ if(c === 'wave') wvStart(); else wvCancel(); nvLast = ''; nvPush(); return; }
